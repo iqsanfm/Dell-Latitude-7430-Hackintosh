@@ -38,7 +38,7 @@ Kext di luar EFI (dipasang di sistem, lihat [POST-INSTALL.md](POST-INSTALL.md)):
 
 | Kext | Versi | Fungsi |
 | --- | --- | --- |
-| WhateverXe Graphics (`AppleIntelTGLCompat` + driver TGL) | 0.4.6 | Driver grafis Apple untuk Iris Xe, dari paket `.pkg` WhateverXe-Graphics |
+| WhateverXe Graphics (`AppleIntelTGLCompat` + driver TGL) | pkg 0.4.6 | Driver grafis Apple untuk Iris Xe, dari paket `.pkg` WhateverXe-Graphics |
 | VoodooHDA | 3.6.8 | Audio (speaker, headphone, mic) |
 
 ## Kext yang dimodifikasi
