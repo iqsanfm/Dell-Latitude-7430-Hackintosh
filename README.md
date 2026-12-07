@@ -55,7 +55,8 @@ Daftar lengkap ada di [docs/KEXTS.md](docs/KEXTS.md).
 | Scheduler P-core / E-core | ✅ | IntelHybridCores (`hcpower=4,2`) |
 | Restart / Shut Down | ✅ | |
 | Sleep (tidur) | 🧪 | **Eksperimental.** Deep Idle + bangun lewat RTC/tombol power sudah jalan tanpa panic, dan dengan spoof CPUID Ice Lake S0ix tercapai 97–99,9 % (±0,9 W saat sleep 30 menit). Sleep lewat tutup lid dan sleep berjam-jam belum dites, jadi default tetap dimatikan. Lihat [docs/SLEEP.md](docs/SLEEP.md) |
-| Webcam, HDMI/USB-C display, fingerprint, kartu SD | ❔ | Belum dites |
+| Webcam | ✅ | Integrated Webcam FHD (UVC, USB `0C45:6A18`), jalan tanpa kext tambahan. Foto dan video di Photo Booth sudah dites |
+| HDMI/USB-C display, fingerprint, kartu SD | ❔ | Belum dites |
 
 ## Struktur repo
 
