@@ -30,6 +30,11 @@ jalan, tapi AppleGVA tetap memilih jalur itu karena board-id SMBIOS terdaftar. I
 otomatis. Di log, Music menulis `GVA info: KE not supported` lalu `GOT KEY RESPONSE`. Kalau WhateverXe diganti versi
 upstream tanpa patch ini, masalahnya kembali.
 
+**Efek samping patch:** selama patch aktif, decode HEVC (foto HEIC, video H.265) di sesi ke-2 dan seterusnya gagal
+memakai GPU. Log `VTDecoderXPCService` berisi `GVA error: error initializing gpu library` dan `Error creating the
+physical accelerator`, lalu macOS pindah ke decode software. Gambar dan video tetap tampil normal (dites HEIC sampai
+8256×5504 dan HEVC 1080p di Preview dan QuickTime). Dengan `-wexnohwgvaid` error ini hilang, tapi Music bisu lagi.
+
 ## Update macOS: update kecil (delta) gagal
 
 **Gejala:** update dari System Settings gagal dengan `MSU_ERR_FILESYSTEM_DOESNT_VERIFY` dan pesan
