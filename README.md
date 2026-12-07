@@ -30,7 +30,7 @@ Isinya sama dengan EFI yang dipakai sehari-hari di laptop ini. Sebelum di-upload
 | macOS | Tahoe 26.7.3 (25G342) |
 | OpenCore | 1.0.8 RELEASE |
 | Lilu | 1.7.3 |
-| WhateverXe | 0.8.7 + patch `csb-resync` + `blsmooth` |
+| WhateverXe | 0.8.7 + patch `csb-resync` + `blsmooth` + `fairplay` |
 | ForbiddenItlwm | 0.7.0-beta.3 |
 | S0ixStandby | 0.6.6 |
 
@@ -45,6 +45,7 @@ Daftar lengkap ada di [docs/KEXTS.md](docs/KEXTS.md).
 | Wi-Fi | ✅ | ForbiddenItlwm, Wi-Fi 6 (`itlwm_he=1`), ~345/348 Mbps di 5 GHz. Kadang tidak nyala sendiri saat boot (bug upstream), lihat [Masalah](docs/MASALAH.md#wi-fi-tidak-nyala-setelah-boot) |
 | AirDrop / AWDL | ✅ | Pakai set flag `-itlawdl*` dari ForbiddenItlwm |
 | Bluetooth (termasuk TWS/audio) | ✅ | IntelBluetoothFirmware + BlueToolFixup + BTLEAdvFixup |
+| Apple Music (streaming, FairPlay) | ✅ | Butuh patch WhateverXe *fairplay*: tanpa patch, lagu diputar tapi tidak bersuara (WhateverXe #48). Lihat [Masalah](docs/MASALAH.md#apple-music-tidak-bersuara) |
 | Audio (speaker, headphone, mic) | ✅ | VoodooHDA di `/Library/Extensions`, **tidak** ada di EFI |
 | Trackpad + gesture | ✅ | VoodooI2C + VoodooRMI (patch *dwt*: sentuhan tak sengaja saat mengetik diabaikan) |
 | Keyboard | ✅ | VoodooPS2 (patch *shutfix*: keyboard tetap jalan di BIOS/picker setelah Restart) |

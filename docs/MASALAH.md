@@ -18,6 +18,18 @@
 **Solusi:** hapus `-itlawdlcoexmulti` dari boot-args, dan tambahkan `itlwm_he=1` untuk Wi-Fi 6. Config di repo ini
 sudah begitu. Detail dan hasil ukurnya ada di [BOOT-ARGS.md](BOOT-ARGS.md#kecepatan-wi-fi).
 
+## Apple Music tidak bersuara
+
+**Gejala:** lagu Apple Music (streaming) terlihat diputar, tapi tidak ada suara atau berhenti sebelum mulai. Log
+berisi `Gen75IntelGVAGetDriverParameter: ME not loaded` dan kode FairPlay `-15842`. Audio lain normal.
+
+**Penyebab:** `-disablegfxfirmware` (wajib untuk WhateverXe di Alder Lake-P) membuat jalur kunci hardware (ME) tidak
+jalan, tapi AppleGVA tetap memilih jalur itu karena board-id SMBIOS terdaftar. Issue upstream: WhateverXe #48.
+
+**Solusi:** sudah diperbaiki oleh patch WhateverXe *fairplay* ([KEXTS.md](KEXTS.md#kext-yang-dimodifikasi)), aktif
+otomatis. Di log, Music menulis `GVA info: KE not supported` lalu `GOT KEY RESPONSE`. Kalau WhateverXe diganti versi
+upstream tanpa patch ini, masalahnya kembali.
+
 ## Update macOS: update kecil (delta) gagal
 
 **Gejala:** update dari System Settings gagal dengan `MSU_ERR_FILESYSTEM_DOESNT_VERIFY` dan pesan

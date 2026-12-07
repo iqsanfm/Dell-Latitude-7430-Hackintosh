@@ -1,0 +1,249 @@
+Subject: [PATCH] FairPlay software key path (hwgva-id, AppleGVA board-id lookup)
+
+Patch lokal untuk Dell Latitude 7430. Pasang SETELAH WhateverXe-csb-resync.patch
+dan WhateverXe-blsmooth.patch, di atas b00t0x/WhateverXe@9092eb4 (0.8.7):
+
+  git apply WhateverXe-csb-resync.patch
+  git apply WhateverXe-blsmooth.patch
+  git apply WhateverXe-fairplay.patch
+
+Dengan -disablegfxfirmware (wajib di Alder Lake-P), Apple Music streaming tidak
+bersuara: AppleGVA menawarkan jalur kunci hardware (KE), lalu gagal dengan
+"Gen75IntelGVAGetDriverParameter: ME not loaded" dan FairPlay -15842
+(b00t0x/WhateverXe#48).
+
+Patch ini meniru cara NootedGreen (DYLDPatches):
+- hwgva-id = "Mac-0000000000000000" ditaruh di root IODeviceTree.
+- cs_validate_page di-route; di page dyld shared cache, string
+  "board-id\0hw.model" (dibaca AppleGVA) diganti "hwgva-id\0hw.model".
+  AppleGVA melihat board-id tak terdaftar -> "KE not supported" ->
+  FairPlay memakai jalur software, kunci diterima, lagu bersuara.
+
+- Otomatis aktif kalau -disablegfxfirmware ada. -wexhwgvaid memaksa aktif,
+  -wexnohwgvaid mematikan.
+- sysctl debug.wexgvapatched = jumlah page yang di-patch.
+- Decode video hardware (Safari/YouTube) tetap jalan.
+- Unit test: tests/fairplay_gva.py
+---
+diff --git a/WhateverXe/kern_fairplay.cpp b/WhateverXe/kern_fairplay.cpp
+new file mode 100644
+index 0000000..ffcf7ae
+--- /dev/null
++++ b/WhateverXe/kern_fairplay.cpp
+@@ -0,0 +1,58 @@
++// FairPlay software key path for Intel iGPU-only systems (local patch).
++// See kern_fairplay.hpp for the reason and the switches.
++#include "kern_fairplay.hpp"
++#include <Headers/kern_api.hpp>
++#include <Headers/kern_patcher.hpp>
++#include <Headers/kern_user.hpp>
++#include <Headers/kern_util.hpp>
++#include <IOKit/IORegistryEntry.h>
++#include <IOKit/IODeviceTreeSupport.h>
++#include <sys/sysctl.h>
++#include <sys/vnode.h>
++
++namespace {
++mach_vm_address_t orgCsValidatePage {};
++unsigned int patchedPages {};
++
++SYSCTL_UINT(_debug, OID_AUTO, wexgvapatched, CTLFLAG_RD | CTLFLAG_LOCKED, &patchedPages, 0, "");
++
++// void cs_validate_page(vnode_t, memory_object_t, memory_object_offset_t, const void *, int *, int *, int *)
++void wrapCsValidatePage(vnode *vp, void *pager, uint64_t pageOffset, const void *data, int *validated, int *tainted,
++	int *nx) {
++	FunctionCast(wrapCsValidatePage, orgCsValidatePage)(vp, pager, pageOffset, data, validated, tainted, nx);
++	if (!vp || !data) return;
++	// Cheap byte check first: almost every page in the system ends here.
++	if (!lilu_os_memmem(data, PAGE_SIZE, XeFairPlay::BoardIdOriginal, sizeof(XeFairPlay::BoardIdOriginal))) return;
++	char path[PATH_MAX];
++	int length = PATH_MAX;
++	if (vn_getpath(vp, path, &length) != 0 || !UserPatcher::matchSharedCachePath(path)) return;
++	if (KernelPatcher::findAndReplace(const_cast<void *>(data), PAGE_SIZE, XeFairPlay::BoardIdOriginal,
++			sizeof(XeFairPlay::BoardIdOriginal), XeFairPlay::BoardIdPatched, sizeof(XeFairPlay::BoardIdPatched)))
++		__atomic_add_fetch(&patchedPages, 1, __ATOMIC_RELAXED);
++}
++
++void install(KernelPatcher &patcher) {
++	auto root = IORegistryEntry::fromPath("/", gIODTPlane);
++	if (!root) {
++		SYSLOG("fairplay", "no device-tree root, hwgva-id not set");
++		return;
++	}
++	root->setProperty("hwgva-id", const_cast<char *>(XeFairPlay::HwGvaId), sizeof(XeFairPlay::HwGvaId));
++	root->release();
++	KernelPatcher::RouteRequest request {"_cs_validate_page", wrapCsValidatePage, orgCsValidatePage};
++	if (!patcher.routeMultipleLong(KernelPatcher::KernelID, &request, 1)) {
++		SYSLOG("fairplay", "failed to route cs_validate_page (%d)", patcher.getError());
++		patcher.clearError();
++		return;
++	}
++	sysctl_register_oid(&sysctl__debug_wexgvapatched);
++	DBGLOG("fairplay", "AppleGVA board-id lookup -> hwgva-id %s", XeFairPlay::HwGvaId);
++}
++} // namespace
++
++void XeFairPlay::init() {
++	if (!wanted(checkKernelArgument("-disablegfxfirmware"), checkKernelArgument("-wexhwgvaid"),
++			checkKernelArgument("-wexnohwgvaid")))
++		return;
++	lilu.onPatcherLoadForce([](void *, KernelPatcher &patcher) { install(patcher); });
++}
+diff --git a/WhateverXe/kern_fairplay.hpp b/WhateverXe/kern_fairplay.hpp
+new file mode 100644
+index 0000000..fffb4c2
+--- /dev/null
++++ b/WhateverXe/kern_fairplay.hpp
+@@ -0,0 +1,35 @@
++// FairPlay software key path for Intel iGPU-only systems (local patch).
++//
++// With -disablegfxfirmware the TGL VA driver cannot reach the Intel ME, so
++// AppleGVA's hardware key exchange (flow_KE1, getParam 7) fails with
++// "ME not loaded" and CoreMedia DRM reports -15842: Apple Music never starts.
++// AppleGVA only offers that key exchange to board-ids listed in its
++// "System Support" table. Pointing its lookup at hwgva-id with an unlisted
++// board-id makes it log "KE not supported", so FairPlay uses its software
++// key path. Hardware decode stays available (same approach as WhateverGreen
++// unfairgva and NootedGreen).
++//
++// On by default when -disablegfxfirmware is present. -wexhwgvaid forces it on,
++// -wexnohwgvaid turns it off. sysctl debug.wexgvapatched counts patched pages.
++#pragma once
++#include <stddef.h>
++#include <stdint.h>
++
++namespace XeFairPlay {
++// AppleGVA reads its model through these adjacent cstrings; both sides keep
++// the same length so the page layout does not change.
++static constexpr char BoardIdOriginal[] = "board-id\0hw.model";
++static constexpr char BoardIdPatched[] = "hwgva-id\0hw.model";
++// Same length as a real board-id, absent from AppleGVA's support table.
++static constexpr char HwGvaId[] = "Mac-0000000000000000";
++
++static_assert(sizeof(BoardIdOriginal) == sizeof(BoardIdPatched), "patch must keep length");
++static_assert(sizeof(HwGvaId) == sizeof("Mac-5F9802EFE386AA28"), "board-id length");
++
++// Pure policy, kept separate for the CPU test.
++constexpr bool wanted(bool disableGfxFirmware, bool forceOn, bool forceOff) {
++	return !forceOff && (forceOn || disableGfxFirmware);
++}
++
++void init();
++} // namespace XeFairPlay
+diff --git a/WhateverXe/kern_host.cpp b/WhateverXe/kern_host.cpp
+index 4db9913..f7e4b5c 100644
+--- a/WhateverXe/kern_host.cpp
++++ b/WhateverXe/kern_host.cpp
+@@ -7,6 +7,7 @@
+ #include <Headers/kern_disasm.hpp>
+ #include "kern_xelp_device.hpp"
+ #include "kern_xe_data_access.hpp"
++#include "kern_fairplay.hpp"
+ #include "kern_backlight_profile.hpp"
+ #include <Headers/kern_api.hpp>
+ #include <Headers/kern_iokit.hpp>
+@@ -48,6 +49,7 @@ void XeHost::init() {
+  lilu.onKextLoadForce(&surface);
+  xe.init();
+  XeDataAccess::init();
++ XeFairPlay::init();
+ }
+ void XeHost::captureFirmware() {
+  auto info=DeviceInfo::create();if(!info)return;
+diff --git a/tests/fairplay_gva.py b/tests/fairplay_gva.py
+new file mode 100644
+index 0000000..3b06718
+--- /dev/null
++++ b/tests/fairplay_gva.py
+@@ -0,0 +1,53 @@
++#!/usr/bin/env python3
++"""FairPlay software key path: switch policy and the AppleGVA string patch layout."""
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++root = Path(__file__).resolve().parents[1]
++header = root / 'WhateverXe/kern_fairplay.hpp'
++source = (root / 'WhateverXe/kern_fairplay.cpp').read_text()
++host = (root / 'WhateverXe/kern_host.cpp').read_text()
++
++# Installed once from host init, only through the policy, and only on a
++# patcher-load callback (the device tree and kernel symbols exist by then).
++assert host.count('XeFairPlay::init();') == 1
++init = source[source.index('void XeFairPlay::init()'):]
++assert 'checkKernelArgument("-disablegfxfirmware")' in init
++assert 'checkKernelArgument("-wexhwgvaid")' in init and 'checkKernelArgument("-wexnohwgvaid")' in init
++assert 'onPatcherLoadForce' in init
++# Only shared-cache pages are rewritten, after the original validation ran.
++wrap = source[source.index('void wrapCsValidatePage'):source.index('void install')]
++assert wrap.index('FunctionCast(') < wrap.index('findAndReplace')
++assert 'matchSharedCachePath' in wrap
++
++test = r'''
++#include <cassert>
++#include <cstring>
++#include "kern_fairplay.hpp"
++int main() {
++  using namespace XeFairPlay;
++  // policy: firmware off -> on; explicit on/off switches; off wins
++  assert(!wanted(false, false, false));
++  assert(wanted(true, false, false));
++  assert(wanted(false, true, false));
++  assert(!wanted(true, false, true));
++  assert(!wanted(true, true, true));
++  // layout: same size, both NUL separated, only the property name differs
++  assert(sizeof(BoardIdOriginal) == sizeof(BoardIdPatched));
++  assert(!memcmp(BoardIdOriginal, "board-id", 9) && !memcmp(BoardIdPatched, "hwgva-id", 9));
++  assert(!memcmp(BoardIdOriginal + 9, BoardIdPatched + 9, sizeof(BoardIdOriginal) - 9));
++  // the injected id is a well-formed but unlisted board-id
++  assert(strlen(HwGvaId) == 20 && !strncmp(HwGvaId, "Mac-", 4));
++  assert(strcmp(HwGvaId, "Mac-5F9802EFE386AA28") != 0);
++  return 0;
++}
++'''
++with tempfile.TemporaryDirectory(prefix='wxe-fairplay-') as d:
++    p = Path(d)
++    (p / 'test.cpp').write_text(test)
++    subprocess.run(['clang++', '-std=c++17', '-fsanitize=address,undefined', '-I' + str(root / 'WhateverXe'),
++                    str(p / 'test.cpp'), '-o', str(p / 'test')], check=True)
++    subprocess.run([str(p / 'test')], check=True)
++print('fairplay_gva: ok')
+diff --git a/tests/fixtures/boot_argument_names.json b/tests/fixtures/boot_argument_names.json
+index 3574ba3..8658875 100644
+--- a/tests/fixtures/boot_argument_names.json
++++ b/tests/fixtures/boot_argument_names.json
+@@ -152,5 +152,7 @@
+   "-wex-dsi-power-test": [],
+   "-wex-no-edp": [],
+   "-wex-s0-csb-resync": [],
+-  "-wexblsmooth": []
++  "-wexblsmooth": [],
++  "-wexhwgvaid": [],
++  "-wexnohwgvaid": []
+ }
+diff --git a/tests/host_publication.py b/tests/host_publication.py
+index eb1510f..573613f 100644
+--- a/tests/host_publication.py
++++ b/tests/host_publication.py
+@@ -84,6 +84,7 @@ namespace XeDataAccess {
+  bool processKext(KernelPatcher&,size_t index,mach_vm_address_t,size_t){assert(index==8);++installs;return true;}
+  void processKernel(KernelPatcher &){assert(published);events.push_back(7);}
+ }
++namespace XeFairPlay { void init(){} }
+ struct Graphics:KernelPatcher::KextInfo {Graphics(size_t i=4){loadIndex=i;id="com.apple.iokit.IOGraphicsFamily";}bool off=false;void switchOff(){off=true;}} graphics;
+ KernelPatcher::KextInfo surface{"com.apple.iokit.IOSurface",6},backlight{"com.apple.driver.AppleBacklight",5},accelFamily{"com.apple.iokit.IOAcceleratorFamily2",7},kextAppleIntelTGLCompat{"org.b00t0x.AppleIntelTGLCompat",3};
+ KernelPatcher::KextInfo kextIntelTGL{"com.apple.driver.AppleIntelTGLGraphics",2},kextIntelTGLFb{"com.apple.driver.AppleIntelTGLGraphicsFramebuffer",1};
+diff --git a/tools/test.py b/tools/test.py
+index 30e0e46..7789e4d 100644
+--- a/tools/test.py
++++ b/tools/test.py
+@@ -13,7 +13,7 @@ import time
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ PYTHON_TESTS = """
+-tgl_aux_observer tgl_no_edp tgl_blit_copy tgl_push_wait tgl_vdenc tgl_aux_parent tgl_ccs
++fairplay_gva tgl_aux_observer tgl_no_edp tgl_blit_copy tgl_push_wait tgl_vdenc tgl_aux_parent tgl_ccs
+ tgl_gt2_urb framebuffer_training_registration framebuffer_common display13_shared_registration
+ profile_admission firmware_readout display13_offline adlp_fb_candidate display13_tc_native
+ display13_ddc adlp_load_only small_gt_urb display_backend_dispatch tgl_agdc_port_status
