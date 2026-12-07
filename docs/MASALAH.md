@@ -18,6 +18,27 @@
 **Solusi:** hapus `-itlawdlcoexmulti` dari boot-args, dan tambahkan `itlwm_he=1` untuk Wi-Fi 6. Config di repo ini
 sudah begitu. Detail dan hasil ukurnya ada di [BOOT-ARGS.md](BOOT-ARGS.md#kecepatan-wi-fi).
 
+## Update macOS: update kecil (delta) gagal
+
+**Gejala:** update dari System Settings gagal dengan `MSU_ERR_FILESYSTEM_DOESNT_VERIFY` dan pesan
+`'/usr/sbin/bluetoothd' don't match bom`. Setelah itu macOS menawarkan update penuh (±18 GB).
+
+**Penyebab:** BlueToolFixup/BTLEAdvFixup mem-patch `bluetoothd` di memori lewat Lilu, sehingga hasil cek file oleh
+updater berbeda dengan daftar file (BOM). Disk tetap *sealed*, tidak ada yang rusak.
+
+**Solusi:** pakai update penuh. Cara ini sudah berhasil untuk 26.7.1 → 26.7.3. Selama proses, laptop restart beberapa
+kali; pilih entri **macOS Installer** di picker OpenCore selama entri itu masih muncul. Upstream BTLEAdvFixup
+menyarankan boot sekali tanpa `-btleadv` sebelum update; cara ini belum dites di sini.
+
+## Layar macet di login pada boot pertama setelah update macOS
+
+**Gejala:** di boot pertama setelah installer selesai, layar login berhenti merespons. Log berisi
+`IOAccelDisplayPipe::transaction_wait_gated Timeout ... last VBL was ... ago` dan `GPURestartSkipped` berulang, lalu
+WindowServer kena *watchdog timeout*.
+
+**Solusi:** tunggu sekitar 2 menit. Kalau tetap macet, tekan lama tombol power, lalu nyalakan lagi. Boot berikutnya normal.
+Sejauh ini kejadian ini cuma muncul di boot pertama setelah tahap macOS Installer (2 kali), tidak pernah di boot biasa.
+
 ## Sleep masih eksperimental
 
 Sleep (Deep Idle) sudah bisa masuk dan bangun dengan WhateverXe + patch `csb-resync`, tapi belum cukup dites untuk

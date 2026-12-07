@@ -8,8 +8,8 @@ tetap memakai `pmset disablesleep 1`.
 
 | Bagian | Isi |
 | --- | --- |
-| S0ixStandby 0.5.19 + `SSDT-DEEPIDLE` | Deep Idle (tipe sleep 7), boot-arg `-s0ixnogpureset -s0ixecwake` |
-| WhateverXe 0.8.6 + patch [`csb-resync`](../patches/WhateverXe-csb-resync.patch) | GPU tetap hidup setelah bangun, boot-arg `-wex-s0-csb-resync` |
+| S0ixStandby 0.6.6 + `SSDT-DEEPIDLE` | Deep Idle (tipe sleep 7), boot-arg `-s0ixnogpureset -s0ixecwake` |
+| WhateverXe 0.8.7 + patch [`csb-resync`](../patches/WhateverXe-csb-resync.patch) | GPU tetap hidup setelah bangun, boot-arg `-wex-s0-csb-resync` |
 | **Spoof CPUID Ice Lake** | Supaya CPU bisa turun ke PC10 dan S0ix tercapai (lihat di bawah) |
 | BIOS **C-States Control** Enabled | Tanpa ini package C-state selalu 0 % |
 
@@ -31,8 +31,8 @@ SMBIOS `MacBookPro16,2` memang model Ice Lake, jadi spoof ini cocok. Setelah dig
 ## Hasil tes
 
 Semua tes memakai baterai, bangun lewat alarm RTC atau tombol power. Tes Comet Lake dan Ice Lake pertama memakai
-S0ixStandby 0.5.15 + WhateverXe 0.8.5; tes terakhir memakai WhateverXe 0.8.6. S0ixStandby 0.5.19 baru dicek saat boot
-(kext jalan, tanpa panic), belum dites sleep.
+S0ixStandby 0.5.15 + WhateverXe 0.8.5; tes terakhir memakai WhateverXe 0.8.6. Versi di repo sekarang (S0ixStandby 0.6.6,
+WhateverXe 0.8.7) baru dicek saat boot (kext jalan, tanpa panic), belum dites sleep.
 
 | CPUID | Jumlah tes | Bangun OK | S0ix (SLP_S0) | Package C-state | Core C-state |
 | --- | --- | --- | --- | --- | --- |

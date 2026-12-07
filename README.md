@@ -1,6 +1,6 @@
 # Dell Latitude 7430 — OpenCore EFI (macOS Tahoe)
 
-EFI OpenCore untuk **Dell Latitude 7430** (Intel Core i7-1265U, Alder Lake-P) yang menjalankan **macOS Tahoe 26.7.1**.
+EFI OpenCore untuk **Dell Latitude 7430** (Intel Core i7-1265U, Alder Lake-P) yang menjalankan **macOS Tahoe 26.7.3**.
 Isinya sama dengan EFI yang dipakai sehari-hari di laptop ini. Sebelum di-upload, data pribadi (SMBIOS) dan sisa debug sudah dibersihkan.
 
 > [!WARNING]
@@ -27,12 +27,12 @@ Isinya sama dengan EFI yang dipakai sehari-hari di laptop ini. Sebelum di-upload
 
 | Komponen | Versi |
 | --- | --- |
-| macOS | Tahoe 26.7.1 (25G241) |
+| macOS | Tahoe 26.7.3 (25G342) |
 | OpenCore | 1.0.8 RELEASE |
 | Lilu | 1.7.3 |
-| WhateverXe | 0.8.6 + patch `csb-resync` |
-| ForbiddenItlwm | 0.7.0-alpha.4 |
-| S0ixStandby | 0.5.19 |
+| WhateverXe | 0.8.7 + patch `csb-resync` + `blsmooth` |
+| ForbiddenItlwm | 0.7.0-beta.3 |
+| S0ixStandby | 0.6.6 |
 
 Daftar lengkap ada di [docs/KEXTS.md](docs/KEXTS.md).
 

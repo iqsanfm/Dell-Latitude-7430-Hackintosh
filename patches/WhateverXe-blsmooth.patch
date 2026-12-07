@@ -1,0 +1,414 @@
+Subject: [PATCH] Optional panel backlight smoothing (-wexblsmooth)
+
+Patch lokal untuk Dell Latitude 7430. Pasang SETELAH WhateverXe-csb-resync.patch,
+di atas b00t0x/WhateverXe@9092eb4 (0.8.7):
+
+  git apply WhateverXe-csb-resync.patch
+  git apply WhateverXe-blsmooth.patch
+
+macOS (DisplayServices) mengubah brightness panel satu langkah penuh per tekan
+tombol, tanpa transisi. Patch ini menambah worker kernel yang mengejar nilai
+target lewat beberapa tulisan kecil melalui jalur backlight Display13 milik
+WhateverXe. Pemanggil tidak ditahan: tekanan baru hanya mengganti target.
+Sebelum level 0 atau panel dimatikan, worker ditunggu selesai (maks 200 ms).
+
+- Mati secara default. Boot-arg -wexblsmooth menyalakannya (16 langkah x 8 ms).
+- Bisa diatur tanpa reboot:
+    sysctl debug.wexblsteps   0 = mati, 2..64 langkah
+    sysctl debug.wexblms      1..50 ms antar tulisan
+    sysctl debug.wexblmin     perubahan lebih kecil dari ini ditulis langsung
+- Unit test: tests/backlight_smoother.cpp
+---
+diff --git a/WhateverXe/kern_backlight_smoother.hpp b/WhateverXe/kern_backlight_smoother.hpp
+new file mode 100644
+index 0000000..79908f7
+--- /dev/null
++++ b/WhateverXe/kern_backlight_smoother.hpp
+@@ -0,0 +1,63 @@
++// Optional panel backlight smoothing (-wexblsmooth, sysctl debug.wexblsteps).
++// macOS sends one panel level per brightness key; without a fade the PWM duty
++// jumps a whole step at once. A background chaser steps through intermediate
++// levels with the existing native write path, so hwSetBacklight returns at
++// once and corebrightnessd (and the brightness OSD) is never held up. A new
++// level during a fade retargets from where the fade is: no queue, no backlog.
++// Levels use hwSetBacklight's 0..0xFFFF scale. Zero (panel off/on) is never
++// smoothed, so display sleep, wake and LightUpEDP keep their native timing.
++#ifndef KERN_BACKLIGHT_SMOOTHER_HPP
++#define KERN_BACKLIGHT_SMOOTHER_HPP
++
++#include <stdint.h>
++
++namespace BacklightSmoother {
++
++static constexpr uint32_t Maximum=0xFFFF;
++static constexpr uint32_t DefaultSteps=16,DefaultIntervalMs=8,DefaultMinDelta=256;
++static constexpr uint32_t MaxSteps=64,MaxIntervalMs=50;
++
++struct Config {
++	uint32_t steps {};                        // 0: off
++	uint32_t intervalMs {DefaultIntervalMs};  // wait between two writes
++	uint32_t minDelta {DefaultMinDelta};      // smaller changes (while idle) are written directly
++};
++
++inline bool valid(const Config &c) {
++	return c.steps>=2 && c.steps<=MaxSteps && c.intervalMs>=1 && c.intervalMs<=MaxIntervalMs && c.minDelta<=Maximum;
++}
++
++inline bool level(uint32_t v) { return v && v<=Maximum; }
++
++// Start a fade while idle?
++inline bool wants(const Config &c,uint32_t from,uint32_t to) {
++	if(!valid(c) || !level(from) || !level(to) || from==to)return false;
++	return (from>to?from-to:to-from)>=c.minDelta;
++}
++
++// Fade state. 'current' is the last level written, 'remaining' the writes left
++// until 'target'. Each step covers 1/remaining of what is left, so the last
++// write is exactly the target and a retarget continues from 'current'.
++struct Chase {
++	uint32_t current {}, target {}, remaining {};
++	bool active() const { return remaining!=0; }
++	void start(uint32_t from,uint32_t to,uint32_t steps) { current=from;target=to;remaining=steps; }
++	void retarget(uint32_t to,uint32_t steps) { target=to;remaining=steps; }
++	// Next level to write, or false when the fade is done. Repeated levels
++	// (small gaps) are skipped, so every returned level is a real change.
++	bool next(uint32_t &out) {
++		while(remaining) {
++			const int64_t gap=int64_t(target)-int64_t(current);
++			const auto v=static_cast<uint32_t>(int64_t(current)+gap/int64_t(remaining));
++			--remaining;
++			if(v!=current) { out=v; return true; }   // with remaining==1 this is the target
++		}
++		return false;
++	}
++	void wrote(uint32_t v) { current=v; }
++	void stop() { remaining=0; }
++};
++
++}
++
++#endif
+diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
+index 03b0578..1a6b476 100644
+--- a/WhateverXe/kern_xe.cpp
++++ b/WhateverXe/kern_xe.cpp
+@@ -1,4 +1,7 @@
+ #include "kern_display13_color.hpp"
++#include "kern_backlight_smoother.hpp"
++#include <sys/sysctl.h>
++#include <kern/thread.h>
+ #include <mach/clock.h>
+ #include <IOKit/IOMessage.h>
+ #include <IOKit/IOTimerEventSource.h>
+@@ -14655,6 +14658,7 @@ void XE::display13PanelPWMEnable(void *access) {
+ }
+ uint32_t XE::wrapDisplay13PanelPower(void *controller,uint32_t state) {
+  auto s=callbackXE;auto &c=display13FBPower;
++ backlightSmoothJoin();
+  if(!s->adlnOutputWiring.panel)return FunctionCast(wrapDisplay13PanelPower,s->orgDisplay13PanelPower)(controller,state);
+  if(!c.panelLock || !c.lock || !display13PanelCapture(controller))return kIOReturnNotReady;
+  IOLockLock(c.panelLock);
+@@ -14781,6 +14785,8 @@ void XE::processNativePanel(KernelPatcher &patcher,size_t index,mach_vm_address_
+     patcher.clearError();
+     // ADLS_PANEL_PWM_INSTALL_END
+    }
++   // The smoother only acts through this hwSetBacklight route.
++   if(display13PanelPWMReady || adlsPanelPWMReady)backlightSmoothInit();
+ 
+ 			if (tglActive) {
+ 				// TGL/Xe-LP has no dedicated eDP transcoder. Keep the allocated
+@@ -14949,7 +14955,134 @@ uint32_t XE::wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void
+  if(s->display13FramebufferRequested && !display13PanelHealthy())return kIOReturnNotReady;
+  return result;
+ }
++// BACKLIGHT_SMOOTH: optional fade of panel brightness changes (-wexblsmooth).
++// hwSetBacklight only records the new target and returns. A dedicated worker
++// fades to it through the unchanged native/WEX write below, so its locks,
++// power references and readback checks apply to every intermediate level and
++// the caller (corebrightnessd, the brightness OSD) never waits for the fade.
++// A new level during a fade retargets from the level reached: no backlog.
++// Zero (panel off/on), a small change while idle, or smoothing off first join
++// the fade and then take the synchronous native path; panel power joins too.
++// Tunable without reboot: sysctl debug.wexblsteps (0 off, 2..64),
++// debug.wexblms (1..50 ms between writes), debug.wexblmin (smallest change).
++static BacklightSmoother::Config backlightSmoothConfig;
++static IOLock *backlightSmoothLock;
++static uintptr_t backlightSmoothThread;          // the worker; its own writes bypass the entry
++static BacklightSmoother::Chase backlightSmoothChase;
++static void *backlightSmoothController;
++static bool backlightSmoothRunning,backlightSmoothStopping;
++static uint32_t backlightSmoothStats[6];   // calls, fades (start+retarget), writes, last from, last to, last status
++// Caller holds backlightSmoothLock.
++static void backlightSmoothPublishLocked() {
++ const auto &c=backlightSmoothConfig;
++ uint32_t receipt[]={__atomic_load_n(&c.steps,__ATOMIC_RELAXED),__atomic_load_n(&c.intervalMs,__ATOMIC_RELAXED),
++  __atomic_load_n(&c.minDelta,__ATOMIC_RELAXED),backlightSmoothStats[0],backlightSmoothStats[1],
++  backlightSmoothStats[2],backlightSmoothStats[3],backlightSmoothStats[4],backlightSmoothStats[5]};
++ IORegistryEntry::getRegistryRoot()->setProperty("WEXBacklightSmooth",receipt,sizeof(receipt));
++}
++// Caller holds backlightSmoothLock. Stops a running fade and waits for the
++// worker to leave its write (bounded: never deadlock a display power path).
++static void backlightSmoothJoinLocked() {
++ if(!backlightSmoothRunning)return;
++ backlightSmoothStopping=true;
++ uint64_t deadline;clock_interval_to_deadline(200,kMillisecondScale,&deadline);
++ while(backlightSmoothRunning) {
++  if(IOLockSleepDeadline(backlightSmoothLock,&backlightSmoothRunning,*reinterpret_cast<AbsoluteTime *>(&deadline),
++    THREAD_UNINT)==THREAD_TIMED_OUT)break;
++ }
++ // On timeout the worker stops before its next write: 'stopping' stays set until it leaves.
++ if(!backlightSmoothRunning)backlightSmoothStopping=false;
++}
++static int backlightSmoothSysctl SYSCTL_HANDLER_ARGS {
++ uint32_t *fields[]={&backlightSmoothConfig.steps,&backlightSmoothConfig.intervalMs,&backlightSmoothConfig.minDelta};
++ if(arg2<0 || arg2>2)return EINVAL;
++ int v=static_cast<int>(__atomic_load_n(fields[arg2],__ATOMIC_RELAXED));
++ const int e=sysctl_handle_int(oidp,&v,0,req);
++ if(e || !req->newptr)return e;
++ using namespace BacklightSmoother;
++ const bool ok=arg2==0?(v==0 || (v>=2 && v<=static_cast<int>(MaxSteps))):
++  arg2==1?(v>=1 && v<=static_cast<int>(MaxIntervalMs)):(v>=0 && v<=static_cast<int>(Maximum));
++ if(!ok)return EINVAL;
++ __atomic_store_n(fields[arg2],static_cast<uint32_t>(v),__ATOMIC_RELAXED);
++ if(backlightSmoothLock){IOLockLock(backlightSmoothLock);backlightSmoothPublishLocked();IOLockUnlock(backlightSmoothLock);}
++ return 0;
++}
++SYSCTL_PROC(_debug,OID_AUTO,wexblsteps,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_LOCKED,nullptr,0,backlightSmoothSysctl,"I","");
++SYSCTL_PROC(_debug,OID_AUTO,wexblms,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_LOCKED,nullptr,1,backlightSmoothSysctl,"I","");
++SYSCTL_PROC(_debug,OID_AUTO,wexblmin,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_LOCKED,nullptr,2,backlightSmoothSysctl,"I","");
++void XE::backlightSmoothWorker(void *,wait_result_t) {
++ __atomic_store_n(&backlightSmoothThread,reinterpret_cast<uintptr_t>(current_thread()),__ATOMIC_RELEASE);
++ IOLockLock(backlightSmoothLock);
++ for(;;) {
++  while(!backlightSmoothRunning)IOLockSleep(backlightSmoothLock,&backlightSmoothChase,THREAD_UNINT);
++  uint32_t level;
++  while(!backlightSmoothStopping && backlightSmoothChase.next(level)) {
++   const auto controller=backlightSmoothController;
++   IOLockUnlock(backlightSmoothLock);
++   const auto status=wrapADLSPanelBacklight(controller,level);
++   IOLockLock(backlightSmoothLock);
++   ++backlightSmoothStats[2];backlightSmoothStats[5]=status;
++   if(status)break;
++   backlightSmoothChase.wrote(level);
++   if(!backlightSmoothChase.active() || backlightSmoothStopping)break;
++   const auto ms=__atomic_load_n(&backlightSmoothConfig.intervalMs,__ATOMIC_RELAXED);
++   IOLockUnlock(backlightSmoothLock);IOSleep(ms);IOLockLock(backlightSmoothLock);
++  }
++  backlightSmoothChase.stop();
++  backlightSmoothPublishLocked();
++  backlightSmoothRunning=false;backlightSmoothStopping=false;
++  IOLockWakeup(backlightSmoothLock,&backlightSmoothRunning,false);
++ }
++}
++void XE::backlightSmoothInit() {
++ if(backlightSmoothLock)return;
++ auto lock=IOLockAlloc();
++ if(!lock)return;
++ thread_t worker=nullptr;
++ backlightSmoothLock=lock;
++ if(kernel_thread_start(backlightSmoothWorker,nullptr,&worker)!=KERN_SUCCESS) {
++  backlightSmoothLock=nullptr;IOLockFree(lock);return;
++ }
++ thread_deallocate(worker);
++ if(checkKernelArgument("-wexblsmooth"))backlightSmoothConfig.steps=BacklightSmoother::DefaultSteps;
++ sysctl_register_oid(&sysctl__debug_wexblsteps);
++ sysctl_register_oid(&sysctl__debug_wexblms);
++ sysctl_register_oid(&sysctl__debug_wexblmin);
++}
++// Panel power on/off: no fade may write around it.
++void XE::backlightSmoothJoin() {
++ if(!backlightSmoothLock || __atomic_load_n(&backlightSmoothThread,__ATOMIC_ACQUIRE)==reinterpret_cast<uintptr_t>(current_thread()))return;
++ IOLockLock(backlightSmoothLock);backlightSmoothJoinLocked();IOLockUnlock(backlightSmoothLock);
++}
++// 0: taken over by the worker. UINT32_MAX: continue with the native/WEX write.
++uint32_t XE::backlightSmoothEntry(void *controller,uint32_t brightness) {
++ const auto self=reinterpret_cast<uintptr_t>(current_thread());
++ if(!backlightSmoothLock || !controller || __atomic_load_n(&backlightSmoothThread,__ATOMIC_ACQUIRE)==self)return UINT32_MAX;
++ using namespace BacklightSmoother;
++ const Config c{__atomic_load_n(&backlightSmoothConfig.steps,__ATOMIC_RELAXED),
++  __atomic_load_n(&backlightSmoothConfig.intervalMs,__ATOMIC_RELAXED),__atomic_load_n(&backlightSmoothConfig.minDelta,__ATOMIC_RELAXED)};
++ IOLockLock(backlightSmoothLock);
++ if(!c.steps && !backlightSmoothRunning){IOLockUnlock(backlightSmoothLock);return UINT32_MAX;}
++ const bool running=backlightSmoothRunning && !backlightSmoothStopping;
++ const auto from=running?backlightSmoothChase.current:*reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(controller)+0xE58);
++ ++backlightSmoothStats[0];backlightSmoothStats[3]=from;backlightSmoothStats[4]=brightness;
++ uint32_t result=UINT32_MAX;
++ if(running && controller==backlightSmoothController && valid(c) && level(brightness)) {
++  backlightSmoothChase.retarget(brightness,c.steps);++backlightSmoothStats[1];result=0;
++ } else if(!backlightSmoothRunning && wants(c,from,brightness)) {
++  backlightSmoothChase.start(from,brightness,c.steps);backlightSmoothController=controller;
++  backlightSmoothRunning=true;++backlightSmoothStats[1];result=0;
++  IOLockWakeup(backlightSmoothLock,&backlightSmoothChase,true);
++ } else {
++  backlightSmoothJoinLocked();
++  backlightSmoothPublishLocked();
++ }
++ IOLockUnlock(backlightSmoothLock);
++ return result;
++}
++// BACKLIGHT_SMOOTH_END
+ uint32_t XE::wrapADLSPanelBacklight(void *controller,uint32_t brightness) {
++ if(const auto smoothed=backlightSmoothEntry(controller,brightness);smoothed!=UINT32_MAX)return smoothed;
+  auto s=callbackXE;
+  if(s->display13FramebufferRequested && s->adlnOutputWiring.panel)return display13PanelBrightness(controller,brightness);
+  if(!s->adlsDisplaySelected || !s->adlsWiring.panel)
+diff --git a/WhateverXe/kern_xe.hpp b/WhateverXe/kern_xe.hpp
+index f37e212..931d141 100644
+--- a/WhateverXe/kern_xe.hpp
++++ b/WhateverXe/kern_xe.hpp
+@@ -131,6 +131,10 @@ private:
+  static bool adlsCapturePanelPWM(void *controller);
+  static uint32_t wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void *timing);
+  static uint32_t wrapADLSPanelBacklight(void *controller,uint32_t brightness);
++ static uint32_t backlightSmoothEntry(void *controller,uint32_t brightness);
++ static void backlightSmoothInit();
++ static void backlightSmoothJoin();
++ static void backlightSmoothWorker(void *,wait_result_t);
+  static void wrapADLSPanelPWMEnable(void *access);
+     mach_vm_address_t orgADLSPowerPG {};
+     static uint8_t *adlsPowerTarget(void *power);
+diff --git a/tests/adls_panel_pwm.py b/tests/adls_panel_pwm.py
+index a0a6469..3924923 100644
+--- a/tests/adls_panel_pwm.py
++++ b/tests/adls_panel_pwm.py
+@@ -45,6 +45,7 @@ struct XE {
+  static bool display13PanelHealthy(){assert(false);return false;}
+  static bool display13PanelCapture(void*){assert(false);return false;}
+  static uint32_t display13PanelBrightness(void*,uint32_t){assert(false);return 1;}
++ static uint32_t backlightSmoothEntry(void*,uint32_t){return UINT32_MAX;}
+  static void display13PanelPWMEnable(void*){assert(false);}
+ 
+  bool adlsDisplaySelected=true,adlsPanelPWMReady=true,tglActive=true;XELP::PanelPWM adlsPanelPWM;
+diff --git a/tests/backlight_smoother.cpp b/tests/backlight_smoother.cpp
+new file mode 100644
+index 0000000..a5cfa22
+--- /dev/null
++++ b/tests/backlight_smoother.cpp
+@@ -0,0 +1,103 @@
++// Backlight smoothing: which changes fade, the levels written, retargeting.
++#include "kern_backlight_smoother.hpp"
++#include <cassert>
++#include <cstdint>
++#include <vector>
++
++using namespace BacklightSmoother;
++
++static std::vector<uint32_t> drain(Chase &c, size_t limit = 1000) {
++	std::vector<uint32_t> out;
++	uint32_t v;
++	while (out.size() < limit && c.next(v)) { out.push_back(v); c.wrote(v); }
++	return out;
++}
++
++int main() {
++	const Config off {}, on {DefaultSteps, DefaultIntervalMs, DefaultMinDelta};
++	// Disabled or invalid configurations never fade.
++	assert(!wants(off, 10000, 20000));
++	assert(!wants(Config {1, 10, 0}, 10000, 20000));
++	assert(!wants(Config {MaxSteps + 1, 10, 0}, 10000, 20000));
++	assert(!wants(Config {20, 0, 0}, 10000, 20000));
++	assert(!wants(Config {20, MaxIntervalMs + 1, 0}, 10000, 20000));
++	// Panel off/on (zero) and out-of-range levels keep the native single write.
++	assert(!wants(on, 0, 20000) && !wants(on, 20000, 0));
++	assert(!wants(on, Maximum + 1, 20000) && !wants(on, 20000, Maximum + 1));
++	assert(!level(0) && level(1) && level(Maximum) && !level(Maximum + 1));
++	// Same level, or a change below the threshold, is written directly.
++	assert(!wants(on, 20000, 20000));
++	assert(!wants(on, 20000, 20000 + DefaultMinDelta - 1));
++	assert(wants(on, 20000, 20000 + DefaultMinDelta));
++	assert(wants(on, 20000 + DefaultMinDelta, 20000));
++	assert(wants(on, 1, Maximum) && wants(on, Maximum, 1));
++
++	// A fade writes exactly 'steps' distinct levels, monotonic, ending at the target.
++	for (auto [from, to] : {std::pair<uint32_t, uint32_t>{4096, 8192}, {8192, 4096}, {1, Maximum}, {Maximum, 1}}) {
++		Chase c; c.start(from, to, DefaultSteps);
++		assert(c.active());
++		auto w = drain(c);
++		assert(w.size() == DefaultSteps && w.back() == to && c.current == to && !c.active());
++		uint32_t previous = from;
++		for (auto v : w) {
++			assert(from < to ? (v > previous && v <= to) : (v < previous && v >= to));
++			previous = v;
++		}
++		uint32_t v; assert(!c.next(v));
++	}
++	// Exact intermediate levels: each step covers 1/remaining of what is left.
++	{
++		Chase c; c.start(1000, 2000, 4);
++		assert((drain(c) == std::vector<uint32_t>{1250, 1500, 1750, 2000}));
++	}
++	// A gap smaller than the step count skips repeated levels, still ends at the target.
++	{
++		Chase c; c.start(100, 105, 20);
++		auto w = drain(c);
++		assert(!w.empty() && w.size() <= 5 && w.back() == 105);
++		for (size_t i = 1; i < w.size(); ++i) assert(w[i] > w[i - 1]);
++	}
++	// Retarget mid-fade continues from the level reached (no jump back, no
++	// backlog): at most 'steps' writes after the last retarget, ending there.
++	{
++		Chase c; c.start(10000, 30000, 16);
++		uint32_t v;
++		for (int i = 0; i < 5; ++i) { assert(c.next(v)); c.wrote(v); }
++		const auto reached = c.current;
++		assert(reached > 10000 && reached < 30000);
++		c.retarget(40000, 16);
++		assert(c.next(v) && v > reached && v < 40000); c.wrote(v);
++		auto w = drain(c);
++		assert(w.size() <= 15 && w.back() == 40000);
++		// Reversal during a fade turns around from where it is.
++		Chase r; r.start(10000, 30000, 16);
++		for (int i = 0; i < 8; ++i) { assert(r.next(v)); r.wrote(v); }
++		const auto mid = r.current;
++		r.retarget(5000, 16);
++		assert(r.next(v) && v < mid); r.wrote(v);
++		auto back = drain(r);
++		assert(back.back() == 5000);
++		for (size_t i = 1; i < back.size(); ++i) assert(back[i] < back[i - 1]);
++	}
++	// Held key: a retarget every few writes never queues; the fade ends at the
++	// last target within 'steps' writes of it.
++	{
++		Chase c; c.start(4000, 8000, 16);
++		uint32_t v, total = 0;
++		for (uint32_t t = 12000; t <= 40000; t += 4000) {
++			for (int i = 0; i < 6 && c.next(v); ++i) { c.wrote(v); ++total; }
++			c.retarget(t, 16);
++		}
++		auto w = drain(c);
++		assert(w.size() <= 16 && w.back() == 40000 && c.current == 40000);
++		(void)total;
++	}
++	// stop() ends a fade where it is.
++	{
++		Chase c; c.start(1000, 9000, 16);
++		uint32_t v; assert(c.next(v)); c.wrote(v);
++		c.stop();
++		assert(!c.active() && !c.next(v) && c.current == v);
++	}
++	return 0;
++}
+diff --git a/tests/display13_panel_runtime_fixture.cpp b/tests/display13_panel_runtime_fixture.cpp
+index f8f3c05..bafad3b 100644
+--- a/tests/display13_panel_runtime_fixture.cpp
++++ b/tests/display13_panel_runtime_fixture.cpp
+@@ -82,6 +82,7 @@ struct XE {
+  static bool display13PanelCapture(void*);static void display13PanelTiming(void*,bool);
+  static uint32_t display13PanelBrightness(void*,uint32_t);static void display13PanelPWMEnable(void*);
+  static uint32_t wrapDisplay13PanelPower(void*,uint32_t);
++ static void backlightSmoothJoin(){}
+  static void display13PanelPWMPeriod(void*);
+ };XE *XE::callbackXE;
+ bool auxAccess(void *p) {
+diff --git a/tests/fixtures/boot_argument_names.json b/tests/fixtures/boot_argument_names.json
+index c2a9ec7..3574ba3 100644
+--- a/tests/fixtures/boot_argument_names.json
++++ b/tests/fixtures/boot_argument_names.json
+@@ -151,5 +151,6 @@
+   "-wex-dsi-hdmi-test": [],
+   "-wex-dsi-power-test": [],
+   "-wex-no-edp": [],
+-  "-wex-s0-csb-resync": []
++  "-wex-s0-csb-resync": [],
++  "-wexblsmooth": []
+ }
