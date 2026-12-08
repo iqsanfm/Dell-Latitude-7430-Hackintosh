@@ -2,7 +2,7 @@
 
 Sleep di laptop ini berupa **Deep Idle** (S0ix / *modern standby*) lewat S0ixStandby, bukan S3. Statusnya per
 8 Desember 2026: **masuk dan bangun dari sleep sudah jalan, termasuk tutup lid → sleep dan buka lid → bangun**, tapi baru
-dites sampai 30 menit, jadi config di repo ini tetap memakai `pmset disablesleep 1`.
+dites sampai ±1,5 jam, jadi config di repo ini tetap memakai `pmset disablesleep 1`.
 
 ## Yang dibutuhkan
 
@@ -32,14 +32,14 @@ SMBIOS `MacBookPro16,2` memang model Ice Lake, jadi spoof ini cocok. Setelah dig
 
 ## Hasil tes
 
-Semua tes memakai baterai. Tes Comet Lake dan Ice Lake pertama memakai S0ixStandby 0.5.15 + WhateverXe 0.8.5, lalu
-WhateverXe 0.8.6. Tes 8 Desember memakai versi di repo sekarang: macOS 26.7.3, S0ixStandby 0.6.6, WhateverXe 0.8.7,
+Semua tes memakai baterai, kecuali satu tes dengan charger tercolok. Tes Comet Lake dan Ice Lake pertama memakai
+S0ixStandby 0.5.15 + WhateverXe 0.8.5, lalu WhateverXe 0.8.6. Tes 8 Desember memakai versi di repo sekarang: macOS 26.7.3, S0ixStandby 0.6.6, WhateverXe 0.8.7,
 ForbiddenItlwm 0.7.0 beta.3.
 
 | CPUID | Jumlah tes | Bangun OK | S0ix (SLP_S0) | Package C-state | Core C-state |
 | --- | --- | --- | --- | --- | --- |
 | Comet Lake | 5 | 5/5 | 0 % | PC6 99 % | C6 99 %, CC7 0 % |
-| **Ice Lake** | 6 | 6/6 | **96,1–99,9 %** | **PC10 96–99 %** | **CC7 99 %** |
+| **Ice Lake** | 8 | 8/8 | **96,1–99,9 %** | **PC10 96–99 %** | **CC7 99 %** |
 
 Rincian tes Ice Lake:
 
@@ -51,8 +51,11 @@ Rincian tes Ice Lake:
 | RTC, versi repo | 5 menit | 99,9 % | 99 % | Wi-Fi dapat IP 10 detik setelah bangun |
 | Tutup lid, versi repo, **tanpa** `SSDT-LIDPRW0` | 15 menit | 99,9 % | 99 % | ±1,5 W. Buka lid **tidak** membangunkan, harus tombol power |
 | Tutup lid, versi repo + `SSDT-LIDPRW0` | 4 menit | 96,1 % | 96 % | Buka lid membangunkan (`Wake from Deep Idle due to LID0`, EC GPE 0x6E). Wi-Fi dapat IP 0 detik |
+| Tanpa alarm, bangun lewat buka lid, versi repo + `SSDT-LIDPRW0` | 94 menit | 99,9 % | 99 % | Baterai turun 75 mAh ≈ **0,73 W**. Wi-Fi dapat IP 3 detik |
+| RTC, versi repo, **charger tercolok** | 5 menit | 99,9 % | 99 % | Masuk dan bangun normal, tidak hang. Wi-Fi dapat IP 0 detik |
 
-Tidak ada panic, GPU restart, dark wake, atau hang. Metal dan resolusi 1920×1080 tetap jalan setelah bangun. Setelah buka
+Tidak ada panic, GPU restart, atau hang. Dark wake cuma sekali: 45 detik tepat setelah mulai tidur di tes
+94 menit, lalu tidur lagi sampai lid dibuka. Metal dan resolusi 1920×1080 tetap jalan setelah bangun. Setelah buka
 lid, layar baru menyala 1–3 detik kemudian (panel, trackpad, dan keyboard PS/2 dinyalakan ulang).
 
 Layar mati tanpa sleep (`displaysleep`) dengan WhateverXe 0.8.6 juga lolos: layar mati 15 detik, 60 detik, dan
@@ -60,8 +63,8 @@ Layar mati tanpa sleep (`displaysleep`) dengan WhateverXe 0.8.6 juga lolos: laya
 
 ## Belum dites / masalah
 
-- Sleep berjam-jam dan sleep saat **charger tercolok**. Di Tiger Lake, data upstream menunjukkan sleep saat charger
-  tercolok kadang hang ketika masuk sleep.
+- Sleep semalaman. Sleep saat charger tercolok baru dites sekali (5 menit, lolos). Di Tiger Lake, data upstream
+  menunjukkan sleep dengan charger tercolok kadang hang ketika masuk sleep.
 - Daftar IP yang masih menyala saat halt tetap menyebut ISH dan CNVi. SLP_S0 tetap tercapai, tapi hanya sampai
   substate S0i2.0 (S0i3.0 0 %).
 
