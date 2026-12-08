@@ -62,6 +62,14 @@
 				<key>Path</key>
 				<string>SSDT-DEEPIDLE.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>Lid membangunkan dari Deep Idle (PRW0 EC GPE 0x6E)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-LIDPRW0.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array/>

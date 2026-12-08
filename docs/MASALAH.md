@@ -64,8 +64,10 @@ dipakai sehari-hari, jadi default-nya tetap `pmset disablesleep 1`. Status, hasi
 
 ## Wi-Fi baru tersambung ±1 menit setelah bangun dari sleep
 
-Setelah bangun, ForbiddenItlwm melaporkan interface *OFF* selama ±20 detik, lalu tersambung sendiri dalam 40–60 detik.
-Belum ada solusi. Tunggu saja, atau matikan lalu nyalakan Wi-Fi dari Control Center.
+**Sudah membaik sejak ForbiddenItlwm 0.7.0 beta.3**: di tes 8 Desember 2026, Wi-Fi dapat IP 0–10 detik setelah bangun.
+
+Dulu (alpha.4 / WhateverXe 0.8.5), ForbiddenItlwm melaporkan interface *OFF* selama ±20 detik, lalu tersambung sendiri
+dalam 40–60 detik. Kalau masih terjadi, tunggu saja, atau matikan lalu nyalakan Wi-Fi dari Control Center.
 
 ## Lid tidak terbaca
 

@@ -13,6 +13,7 @@ Source `.dsl` untuk setiap SSDT ada di [`ACPI-src/`](../ACPI-src), hasil dekompi
 | `SSDT-XOSI.aml` | Emulasi `_OSI("Windows 20xx")` di Darwin, supaya fitur seperti I2C dan trackpad aktif |
 | `SSDT-XPS-I2C.aml` | Mendefinisikan ulang `I2C0`/`I2C1` dan trackpad `TPD0`/`TPL0` untuk VoodooI2C |
 | `SSDT-DEEPIDLE.aml` | `LPS0` dan `LXEN` mengembalikan `One`, supaya S0ixStandby bisa masuk Deep Idle |
+| `SSDT-LIDPRW0.aml` | Menambah `PRW0` (EC GPE `0x6E`) di `\_SB.LID0`, supaya membuka lid membangunkan laptop dari Deep Idle (lihat di bawah) |
 
 ## Patch (`ACPI > Patch`)
 
@@ -33,3 +34,18 @@ EC _Q66 → NEVT → EV3(3) → \_SB.BTNV → GFX0.GLID (SSDT6, OpRegion IGDM) �
 ```
 
 Tidak ada patch OpenCore yang menyentuh jalur ini.
+
+## Lid membangunkan dari Deep Idle (`SSDT-LIDPRW0`)
+
+`_PRW` milik `LID0` di firmware menunjuk GPE `0x18` (`PPRW()`), dan GPE itu tidak di-arm macOS saat Deep Idle.
+Tanpa SSDT ini, menutup lid membuat laptop sleep, tapi membuka lid tidak membangunkannya (bit EC GPE `0x6E` ter-latch,
+CPU tetap tidur, harus tekan tombol power). Yang di-arm saat halt hanya GPE `0x69` dan `0x6D`.
+
+`SSDT-LIDPRW0` hanya menambah paket `PRW0` = `{0x6E, 3}`. AppleACPIPlatform membacanya sebagai `acpi-wake-s0-gpe`
+(`110`), lalu EC GPE `0x6E` ikut di-arm saat Deep Idle. `_PRW` asli tidak diubah, dan OS lain tidak membaca `PRW0`.
+Polanya sama dengan [`docs/PBTN-PRW0.md`](https://github.com/labrouss/S0ixStandby/blob/main/docs/PBTN-PRW0.md) di
+S0ixStandby. Cek setelah boot:
+
+```sh
+ioreg -rd1 -n LID0 | grep acpi-wake      # harus ada "acpi-wake-s0-gpe" = 110
+```
