@@ -98,3 +98,14 @@ Di laptop ini, partisi EFI dipakai bersama bootloader Linux (limine). Pernah ter
 Ini terjadi saat booting macOS 15 dari disk lain sementara NVMe SK hynix internal terpasang. Solusinya: di
 `Kernel > Block`, blokir `com.apple.iokit.IONVMeFamily` (Strategy `Disable`) **khusus kernel 24.x**. Config ini tidak
 memakai blok itu karena hanya ditujukan untuk Tahoe.
+
+## Layar tanpa akselerasi setelah Restart dengan hub USB-C
+
+**Gejala:** setelah **Restart** dengan hub USB-C (ke HDMI) tercolok, macOS jalan dengan driver layar darurat: VRAM
+7 MB, tanpa Metal. HDMI bawaan tidak kena.
+
+**Penyebab:** belum dipastikan. Kemungkinan port Type-C masih dalam mode DisplayPort dari boot sebelumnya, sehingga
+framebuffer WhateverXe tidak mulai. Gejala serupa dilaporkan di WhateverXe issue #32 (ADL-H).
+
+**Solusi:** pakai **Shut Down** lalu nyalakan lagi, bukan Restart. Menyalakan dari mati total dengan hub tercolok
+normal. Hub juga aman dicolok setelah desktop muncul.
