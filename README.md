@@ -32,7 +32,7 @@ Isinya sama dengan EFI yang dipakai sehari-hari di laptop ini. Sebelum di-upload
 | Lilu | 1.7.3 |
 | WhateverXe | 0.8.7 + patch `csb-resync` + `blsmooth` + `fairplay` |
 | ForbiddenItlwm | 0.7.0-beta.3 |
-| S0ixStandby | 0.6.6 |
+| S0ixStandby | 0.6.29 |
 
 Daftar lengkap ada di [docs/KEXTS.md](docs/KEXTS.md).
 

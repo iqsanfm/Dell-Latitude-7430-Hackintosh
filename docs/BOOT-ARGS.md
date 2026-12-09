@@ -3,7 +3,7 @@
 Nilai `boot-args` di `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE41995C9F82`):
 
 ```
--allow3d -disablegfxfirmware npci=0x2000 -s0ixnogpureset -s0ixecwake -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 -btleadvbeta -igfxdvmt hcpower=4,2 itlwm_he=1 -itlawdlnocoexmulti -wex-s0-csb-resync
+-allow3d -disablegfxfirmware npci=0x2000 -s0ixnogpureset -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 -btleadvbeta -igfxdvmt hcpower=4,2 itlwm_he=1 -itlawdlnocoexmulti -wex-s0-csb-resync
 ```
 
 ## Grafis (WhateverXe)
@@ -28,7 +28,6 @@ Nilai `boot-args` di `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE41995C9F82
 | Flag | Fungsi |
 | --- | --- |
 | `-s0ixnogpureset` | Jangan pernah me-reset iGPU saat bangun dari Deep Idle |
-| `-s0ixecwake` | Biarkan GPE embedded controller aktif selama Deep Idle |
 
 ## Bluetooth LE dan AirDrop (ForbiddenItlwm)
 

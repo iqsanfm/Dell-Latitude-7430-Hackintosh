@@ -31,7 +31,7 @@ dimuat sebelum plugin-nya.
 | NVMeFix | 1.1.4 | APST (hemat daya) NVMe SK hynix. Matikan dengan `-nvmefoff` | [acidanthera/NVMeFix](https://github.com/acidanthera/NVMeFix) |
 | USBToolBox + UTBDefault | 1.2.0 / 1.0 | Peta USB | [USBToolBox/kext](https://github.com/USBToolBox/kext) |
 | ForbiddenItlwm | 0.7.0-beta.3 | Wi-Fi Intel AX211 + AirDrop (AWDL) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
-| S0ixStandby | 0.6.6 | S0ix / Deep Idle (pre-release) | [labrouss/S0ixStandby](https://github.com/labrouss/S0ixStandby) |
+| S0ixStandby | 0.6.29 | S0ix / Deep Idle (pre-release) | [labrouss/S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 | IntelHybridCores | 0.2.0 | Scheduler P-core / E-core (lisensi MIT) | [rodgod-rr/IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) |
 
 Kext di luar EFI (dipasang di sistem, lihat [POST-INSTALL.md](POST-INSTALL.md)):
