@@ -55,7 +55,7 @@ Daftar lengkap ada di [docs/KEXTS.md](docs/KEXTS.md).
 | Hemat daya idle (S0ix / package C-state) | ✅ | S0ixStandby Deep Idle + SSDT-DEEPIDLE. Opsi BIOS **C-States Control** wajib Enabled |
 | Scheduler P-core / E-core | ✅ | IntelHybridCores (`hcpower=4,2`) |
 | Restart / Shut Down | ✅ | |
-| Sleep (tidur) | 🧪 | **Eksperimental.** Deep Idle + bangun lewat RTC/tombol power sudah jalan tanpa panic, dan dengan spoof CPUID Ice Lake S0ix tercapai 97–99,9 % (±0,9 W saat sleep 30 menit). Tutup lid → sleep dan buka lid → bangun juga jalan (`SSDT-LIDPRW0`). Sleep berjam-jam belum dites, jadi default tetap dimatikan. Lihat [docs/SLEEP.md](docs/SLEEP.md) |
+| Sleep (tidur) | ✅ | Deep Idle (S0ixStandby + spoof CPUID Ice Lake), S0ix 97–99,9 %. Tutup lid → sleep, buka lid / tombol power → bangun (`SSDT-LIDPRW0`). Lolos tes semalaman pakai baterai: 7 jam, ±1,5 % per jam (±0,65 W). Sleep lama dengan charger tercolok belum dites. Lihat [docs/SLEEP.md](docs/SLEEP.md) |
 | Webcam | ✅ | Integrated Webcam FHD (UVC, USB `0C45:6A18`), jalan tanpa kext tambahan. Foto dan video di Photo Booth sudah dites |
 | Layar eksternal (HDMI / USB-C) | ✅ | HDMI bawaan dan USB-C→HDMI jalan bersama layar internal (1080p + 1080p, Metal 2), baik dicolok setelah desktop maupun sejak laptop menyala. Restart dengan hub USB-C tercolok membuat grafis tanpa akselerasi, lihat [Masalah](docs/MASALAH.md#layar-tanpa-akselerasi-setelah-restart-dengan-hub-usb-c) |
 

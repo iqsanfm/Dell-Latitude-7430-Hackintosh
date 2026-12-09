@@ -56,11 +56,11 @@ WindowServer kena *watchdog timeout*.
 **Solusi:** tunggu sekitar 2 menit. Kalau tetap macet, tekan lama tombol power, lalu nyalakan lagi. Boot berikutnya normal.
 Sejauh ini kejadian ini cuma muncul di boot pertama setelah tahap macOS Installer (2 kali), tidak pernah di boot biasa.
 
-## Sleep masih eksperimental
+## Sleep dengan charger tercolok belum dites lama
 
-Sleep (Deep Idle) sudah bisa masuk dan bangun dengan WhateverXe + patch `csb-resync`, tapi belum cukup dites untuk
-dipakai sehari-hari, jadi default-nya tetap `pmset disablesleep 1`. Status, hasil tes, dan cara mencobanya ada di
-[SLEEP.md](SLEEP.md).
+Sleep (Deep Idle) dengan WhateverXe + patch `csb-resync` lolos tes semalaman pakai baterai. Dengan charger tercolok
+baru dites 5 menit. Kalau laptop hang atau bangun sendiri saat ditutup sambil dicas, matikan sleep dengan
+`sudo pmset -a disablesleep 1`. Status dan hasil tes ada di [SLEEP.md](SLEEP.md).
 
 ## Wi-Fi baru tersambung ±1 menit setelah bangun dari sleep
 

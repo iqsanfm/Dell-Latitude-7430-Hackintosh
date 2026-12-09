@@ -56,12 +56,14 @@ Log ada di `/var/log/xe-wifi-boot.log`, snapshot diagnostik di `/var/log/xe-wifi
 
 ## 5. Power management
 
-Sleep dimatikan secara default karena masih eksperimental ([SLEEP.md](SLEEP.md)):
+Sleep (Deep Idle) sudah lolos tes semalaman ([SLEEP.md](SLEEP.md)):
 
 ```sh
-sudo pmset -a disablesleep 1
+sudo pmset -a disablesleep 0
 sudo pmset -a hibernatemode 0 standby 0 powernap 0 tcpkeepalive 0
 ```
+
+Kalau sleep bermasalah di laptopmu, matikan dengan `sudo pmset -a disablesleep 1`.
 
 Layar tetap bisa mati sendiri (`displaysleep`) dan saat lid ditutup. Saat idle, S0ixStandby (Deep Idle) menjaga
 konsumsi daya tetap rendah.
