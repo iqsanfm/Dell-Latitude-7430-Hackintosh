@@ -35,7 +35,8 @@ SMBIOS `MacBookPro16,2` memang model Ice Lake, jadi spoof ini cocok. Setelah dig
 
 Semua tes memakai baterai, kecuali satu tes dengan charger tercolok. Tes Comet Lake dan Ice Lake pertama memakai
 S0ixStandby 0.5.15 + WhateverXe 0.8.5, lalu WhateverXe 0.8.6. Tes 8 Desember memakai macOS 26.7.3, S0ixStandby 0.6.6 (dengan `-s0ixecwake`), WhateverXe 0.8.7,
-ForbiddenItlwm 0.7.0 beta.3. Tes 9 Desember memakai versi di repo sekarang: sama, tapi S0ixStandby 0.6.29 tanpa `-s0ixecwake`.
+ForbiddenItlwm 0.7.0 beta.3. Tes 9 Desember: sama, tapi S0ixStandby 0.6.29 tanpa `-s0ixecwake`.
+Repo sekarang memakai ForbiddenItlwm 0.7.0 beta.4; tes sleep belum diulang dengan versi itu.
 Tes lid terakhir dan tes semalaman memakai build lokal WhateverXe yang menambahkan patch percobaan `noccs` (mematikan
 Compute Command Streamer, belum ada di repo). Patch itu tidak menyentuh jalur sleep.
 

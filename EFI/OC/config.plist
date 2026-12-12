@@ -654,7 +654,7 @@
 				<key>BundlePath</key>
 				<string>BTLEAdvFixup.kext</string>
 				<key>Comment</key>
-				<string>BTLEAdvFixup 0.9.12 - BLE advertising (AirDrop/Handoff)</string>
+				<string>BTLEAdvFixup 0.9.13 - BLE advertising (AirDrop/Handoff)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1050,7 +1050,7 @@
 				<key>BundlePath</key>
 				<string>ForbiddenItlwm.kext</string>
 				<key>Comment</key>
-				<string>ForbiddenItlwm 0.7.0-beta.3 - Wi-Fi Intel AX211 + AirDrop</string>
+				<string>ForbiddenItlwm 0.7.0-beta.4 - Wi-Fi Intel AX211 + AirDrop</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>

@@ -13,7 +13,7 @@ dimuat sebelum plugin-nya.
 | WhateverXe | 0.8.7 | Akselerasi Iris Xe (Alder Lake-P) | [b00t0x/WhateverXe](https://github.com/b00t0x/WhateverXe) + **patch** |
 | IntelBluetoothFirmware | 2.5.1 | Firmware Bluetooth AX211 | [OpenIntelWireless/IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) |
 | BlueToolFixup | 2.7.3 | Bluetooth pihak ketiga di macOS 12+ | [acidanthera/BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
-| BTLEAdvFixup | 0.9.12 | BLE advertising (AirDrop, Handoff) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
+| BTLEAdvFixup | 0.9.13 | BLE advertising (AirDrop, Handoff) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
 | VirtualSMC | 1.3.8 | Emulasi SMC | [acidanthera/VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | BrightnessKeys | 1.0.3 | Tombol brightness | [acidanthera/BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | RestrictEvents | 1.1.7 | Nama CPU di "About This Mac" + patch kecil | [acidanthera/RestrictEvents](https://github.com/acidanthera/RestrictEvents) |
@@ -30,7 +30,7 @@ dimuat sebelum plugin-nya.
 | XHCI-unsupported | 0.9.2 | Kontroler USB seri 600 | [RehabMan/OS-X-USB-Inject-All](https://github.com/RehabMan/OS-X-USB-Inject-All) |
 | NVMeFix | 1.1.4 | APST (hemat daya) NVMe SK hynix. Matikan dengan `-nvmefoff` | [acidanthera/NVMeFix](https://github.com/acidanthera/NVMeFix) |
 | USBToolBox + UTBDefault | 1.2.0 / 1.0 | Peta USB | [USBToolBox/kext](https://github.com/USBToolBox/kext) |
-| ForbiddenItlwm | 0.7.0-beta.3 | Wi-Fi Intel AX211 + AirDrop (AWDL) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
+| ForbiddenItlwm | 0.7.0-beta.4 | Wi-Fi Intel AX211 + AirDrop (AWDL) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
 | S0ixStandby | 0.6.29 | S0ix / Deep Idle (pre-release) | [labrouss/S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 | IntelHybridCores | 0.2.0 | Scheduler P-core / E-core (lisensi MIT) | [rodgod-rr/IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) |
 
