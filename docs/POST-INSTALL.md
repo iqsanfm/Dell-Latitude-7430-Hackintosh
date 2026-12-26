@@ -77,3 +77,28 @@ akibatnya ada di [MASALAH.md](MASALAH.md#gpu-hang-saat-laptop-idle).
 
 `csr-active-config` diatur ke `EF0F0000` (SIP dimatikan sebagian). Sesuaikan kalau kamu ingin SIP lebih ketat.
 WhateverXe sendiri minimal membutuhkan `03080000`.
+
+## 8. Mode kipas (opsional)
+
+EFI ini memuat [DellThermalMode](KEXTS.md#dellthermalmode), yang bisa mengganti mode kipas Dell dari macOS. [`tools/kipas`](../tools/kipas) menambahkan layanan otomatis dan aplikasi menu bar bernama Kipas:
+
+| Sumber daya | Mode kipas | Mode CPU (IntelHybridCores) |
+| --- | --- | --- |
+| Charger | Cool | 4 |
+| Baterai | Optimized | 4 |
+
+```sh
+cd tools/kipas
+zsh pasang.sh     # pasang, password akan diminta
+zsh copot.sh      # copot, kembali ke Optimized
+```
+
+Butuh Xcode Command Line Tools (`xcode-select --install`). Jalankan kedua skrip tanpa `sudo` di depan.
+
+- Mode yang dipilih dari menu bertahan sampai charger dicolok atau dicabut.
+- Layanan ini menimpa `hcpower=4,2`, jadi CPU tetap di mode 4 walau dicas. Laptop lebih adem, tapi kecepatan puncaknya turun.
+- Log ada di `/Library/Logs/kipas-otomatis.log`.
+
+Saya membandingkan kedua mode dengan beban yang sama, masing-masing dua kali. Di mode Cool kipas berputar sekitar 20% lebih cepat (kira-kira 590 rpm). Suhu CPU turun 8 °C di pasangan pertama dan sama saja di pasangan kedua, jadi penurunannya tidak pasti.
+
+Mode tetap bertahan sesudah dua kali tidur, sekali sambil dicas dan sekali di baterai. Mencabut charger saat laptop tidur belum dites.

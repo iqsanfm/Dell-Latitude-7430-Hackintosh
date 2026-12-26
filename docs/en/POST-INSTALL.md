@@ -69,3 +69,28 @@ If sleep causes trouble on your laptop, turn it off with `sudo pmset -a disables
 ## 7. SIP
 
 `csr-active-config` is set to `EF0F0000` (SIP partly disabled). Change it if you want SIP to be stricter. WhateverXe itself needs at least `03080000`.
+
+## 8. Fan mode (optional)
+
+The EFI includes [DellThermalMode](KEXTS.md#dellthermalmode), which can switch Dell's fan mode from macOS. [`tools/kipas`](../../tools/kipas) adds a service and a menu bar app, Kipas ("fan" in Indonesian):
+
+| Power source | Fan mode | CPU mode (IntelHybridCores) |
+| --- | --- | --- |
+| Charger | Cool | 4 |
+| Battery | Optimized | 4 |
+
+```sh
+cd tools/kipas
+zsh pasang.sh     # install, asks for your password
+zsh copot.sh      # remove, back to Optimized
+```
+
+It needs the Xcode Command Line Tools (`xcode-select --install`). Run both scripts without `sudo` in front.
+
+- A mode picked in the menu stays until you plug in or unplug the charger.
+- The service overrides `hcpower=4,2`, so the CPU stays in mode 4 on the charger too. Expect a cooler laptop and less peak speed.
+- The log is `/Library/Logs/kipas-otomatis.log`. Its messages are in Indonesian.
+
+I compared the modes under the same load, twice each. Cool ran the fan about 20% faster (roughly 590 rpm). The CPU was 8 °C cooler in the first pair and the same in the second, so do not count on a fixed drop.
+
+The mode survived two sleeps, one on the charger and one on battery. Unplugging the charger while the laptop is asleep is not tested yet.

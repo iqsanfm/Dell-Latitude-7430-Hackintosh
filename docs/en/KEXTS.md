@@ -32,6 +32,7 @@ The table follows the order of `Kernel > Add` in `config.plist`. The order matte
 | ForbiddenItlwm | 0.7.0-beta.4 | Intel AX211 Wi-Fi and AirDrop (AWDL) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
 | S0ixStandby | 0.6.29 | S0ix / Deep Idle (pre-release) | [labrouss/S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 | IntelHybridCores | 0.2.0 | P-core / E-core scheduler (MIT licence) | [rodgod-rr/IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) |
+| **DellThermalMode** | 0.1.0 | Switches Dell's fan mode | **Written for this laptop**, source in [`src/DellThermalMode`](../../src/DellThermalMode) |
 
 Kexts outside the EFI, installed in macOS (see [POST-INSTALL.md](POST-INSTALL.md)):
 
@@ -66,6 +67,16 @@ A **read-only** VirtualSMC plugin. It reads the fan speed and temperature sensor
 - `-ddvoff` turns the kext off, `-ddvdbg` turns on its debug log.
 
 To build it: `DEPS=/path/to/deps zsh src/SMCDellDDV/build.sh`. The `DEPS` folder must contain `MacKernelSDK/`, `Lilu/` and `VirtualSMC/`.
+
+## DellThermalMode
+
+Switches the same four modes as **Thermal Management** in the BIOS: Optimized, Cool, Quiet and Performance. It calls Dell's SMBIOS interface (`\_SB.AMW0.WMBA`, class 17, select 19), as `dell-pc` does on Linux. It sets a mode, not a fan speed.
+
+- It does nothing until root asks for a mode, so it is safe to leave in the EFI if you do not use it.
+- [`tools/kipas`](../../tools/kipas) contains the service and the menu bar app that use it ([setup](POST-INSTALL.md#8-fan-mode-optional)).
+- I have only run it together with XeGfx so far, not with the WhateverXe setup in this repo. It does not touch the graphics driver.
+
+To build it: `DEPS=/path/to/deps zsh src/DellThermalMode/build.sh`. The `DEPS` folder must contain `MacKernelSDK/`.
 
 ## Not included
 

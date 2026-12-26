@@ -24,6 +24,7 @@ Setup ini dulu saya pakai sehari-hari. Nomor serial dan sisa debug sudah saya ha
 | Keyboard | Jalan | |
 | Webcam | Jalan | |
 | Baterai, suhu, putaran kipas | Jalan | Putaran kipas dibaca SMCDellDDV, kext yang dibuat untuk laptop ini |
+| Mode kipas | Jalan | Optimized, Cool, Quiet, atau Performance, diganti dari macOS. Bisa mengikuti charger. [Pemasangan opsional](docs/POST-INSTALL.md#8-mode-kipas-opsional) |
 | Sleep | Jalan | Tutup lid untuk tidur, buka untuk bangun. Semalaman di baterai turun sekitar 1,5% per jam. [Hasil tes](docs/SLEEP.md) |
 | Restart dan shut down | Jalan | |
 | Analisis foto di latar belakang | Matikan | `mediaanalysisd` bisa [membuat GPU hang](docs/MASALAH.md#gpu-hang-saat-laptop-idle) |
@@ -81,12 +82,14 @@ Simpan satu flashdisk berisi EFI yang sudah terbukti jalan dan Recovery macOS. K
 ## Isi repo
 
 ```
-EFI/               Salin ini ke partisi EFI
-ACPI-src/          Source SSDT
-patches/           Perubahan pada kext buatan orang lain
-src/SMCDellDDV/    Source kext pembaca kipas dan suhu
-tools/wifi-boot/   Menyalakan ulang Wi-Fi kalau gagal saat boot
-docs/              Dokumentasi bahasa Indonesia, versi Inggris di docs/en/
+EFI/                   Salin ini ke partisi EFI
+ACPI-src/              Source SSDT
+patches/               Perubahan pada kext buatan orang lain
+src/SMCDellDDV/        Source kext pembaca kipas dan suhu
+src/DellThermalMode/   Source kext mode kipas
+tools/wifi-boot/       Menyalakan ulang Wi-Fi kalau gagal saat boot
+tools/kipas/           Layanan mode kipas dan aplikasi menu bar
+docs/                  Dokumentasi bahasa Indonesia, versi Inggris di docs/en/
 ```
 
 ## Kredit

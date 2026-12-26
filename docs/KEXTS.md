@@ -33,6 +33,7 @@ dimuat sebelum plugin-nya.
 | ForbiddenItlwm | 0.7.0-beta.4 | Wi-Fi Intel AX211 + AirDrop (AWDL) | [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) |
 | S0ixStandby | 0.6.29 | S0ix / Deep Idle (pre-release) | [labrouss/S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 | IntelHybridCores | 0.2.0 | Scheduler P-core / E-core (lisensi MIT) | [rodgod-rr/IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) |
+| **DellThermalMode** | 0.1.0 | Mengganti mode kipas Dell | **Buatan sendiri**, source di [`src/DellThermalMode`](../src/DellThermalMode) |
 
 Kext di luar EFI (dipasang di sistem, lihat [POST-INSTALL.md](POST-INSTALL.md)):
 
@@ -70,6 +71,16 @@ tidak pernah menulis kontrol kipas.
 - Boot-arg `-ddvoff` mematikan kext, `-ddvdbg` menyalakan log debug.
 
 Build: `DEPS=/folder/deps zsh src/SMCDellDDV/build.sh`. Folder `DEPS` harus berisi `MacKernelSDK/`, `Lilu/`, dan `VirtualSMC/`.
+
+## DellThermalMode
+
+Mengganti empat mode yang sama dengan **Thermal Management** di BIOS: Optimized, Cool, Quiet, dan Performance. Caranya lewat antarmuka SMBIOS Dell (`\_SB.AMW0.WMBA`, class 17, select 19), sama seperti `dell-pc` di Linux. Yang diatur adalah mode, bukan putaran kipas.
+
+- Kext ini diam sampai root meminta mode tertentu, jadi aman dibiarkan di EFI walau tidak dipakai.
+- Layanan dan aplikasi menu bar yang memakainya ada di [`tools/kipas`](../tools/kipas) ([cara pasang](POST-INSTALL.md#8-mode-kipas-opsional)).
+- Sejauh ini baru saya jalankan bersama XeGfx, belum dengan setup WhateverXe di repo ini. Kext ini tidak menyentuh driver grafis.
+
+Build: `DEPS=/folder/deps zsh src/DellThermalMode/build.sh`. Folder `DEPS` harus berisi `MacKernelSDK/`.
 
 ## Tidak disertakan
 

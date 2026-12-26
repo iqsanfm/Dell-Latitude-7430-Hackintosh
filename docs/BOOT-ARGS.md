@@ -22,7 +22,7 @@ Nilai `boot-args` di `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE41995C9F82
 | Flag | Fungsi |
 | --- | --- |
 | `npci=0x2000` | Mencegah hang saat konfigurasi PCI |
-| `hcpower=4,2` | IntelHybridCores: mode 4 saat baterai, mode 2 saat charger |
+| `hcpower=4,2` | IntelHybridCores: mode 4 saat baterai, mode 2 saat charger. [Layanan kipas](POST-INSTALL.md#8-mode-kipas-opsional) (opsional) mengubahnya jadi 4 di keduanya |
 
 ## S0ixStandby
 

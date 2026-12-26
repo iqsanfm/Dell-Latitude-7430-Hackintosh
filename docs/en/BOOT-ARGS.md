@@ -22,7 +22,7 @@ The value of `boot-args` in `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE419
 | Flag | What it does |
 | --- | --- |
 | `npci=0x2000` | Prevents a hang during PCI configuration |
-| `hcpower=4,2` | IntelHybridCores: mode 4 on battery, mode 2 on the charger |
+| `hcpower=4,2` | IntelHybridCores: mode 4 on battery, mode 2 on the charger. The optional [fan service](POST-INSTALL.md#8-fan-mode-optional) changes this to 4 on both |
 
 ## S0ixStandby
 

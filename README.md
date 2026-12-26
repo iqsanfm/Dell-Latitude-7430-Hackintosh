@@ -24,6 +24,7 @@ I used this setup as my daily EFI, then removed my serial numbers and the debug 
 | Keyboard | Works | |
 | Webcam | Works | |
 | Battery, temperatures, fan speed | Works | Fan speed comes from SMCDellDDV, a kext written for this laptop |
+| Fan mode | Works | Optimized, Cool, Quiet or Performance, switched from macOS. Can follow the charger. [Optional setup](docs/en/POST-INSTALL.md#8-fan-mode-optional) |
 | Sleep | Works | Close the lid to sleep, open it to wake. One night on battery used about 1.5% per hour. [Test results](docs/en/SLEEP.md) |
 | Restart and shut down | Works | |
 | Background photo analysis | Turn it off | `mediaanalysisd` can [hang the GPU](docs/en/KNOWN-ISSUES.md#gpu-hang-while-the-laptop-is-idle) |
@@ -81,12 +82,14 @@ Keep a USB stick with a working EFI and macOS Recovery. If the internal EFI brea
 ## Repository layout
 
 ```
-EFI/               Copy this to the EFI partition
-ACPI-src/          Source of the SSDTs
-patches/           Changes made to other people's kexts
-src/SMCDellDDV/    Source of the fan and temperature kext
-tools/wifi-boot/   Restarts Wi-Fi when it fails at boot
-docs/              Documentation in Indonesian, English in docs/en/
+EFI/                   Copy this to the EFI partition
+ACPI-src/              Source of the SSDTs
+patches/               Changes made to other people's kexts
+src/SMCDellDDV/        Source of the fan and temperature kext
+src/DellThermalMode/   Source of the fan mode kext
+tools/wifi-boot/       Restarts Wi-Fi when it fails at boot
+tools/kipas/           Fan mode service and menu bar app
+docs/                  Documentation in Indonesian, English in docs/en/
 ```
 
 ## Credits
