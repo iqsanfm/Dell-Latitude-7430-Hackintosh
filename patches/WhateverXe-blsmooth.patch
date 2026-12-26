@@ -1,7 +1,7 @@
 Subject: [PATCH] Optional panel backlight smoothing (-wexblsmooth)
 
 Patch lokal untuk Dell Latitude 7430. Pasang SETELAH WhateverXe-csb-resync.patch,
-di atas b00t0x/WhateverXe@9092eb4 (0.8.7):
+di atas b00t0x/WhateverXe@6a92835 (0.9.0):
 
   git apply WhateverXe-csb-resync.patch
   git apply WhateverXe-blsmooth.patch
@@ -89,7 +89,7 @@ index 0000000..79908f7
 +
 +#endif
 diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
-index 03b0578..1a6b476 100644
+index a1ab696..0dfbf95 100644
 --- a/WhateverXe/kern_xe.cpp
 +++ b/WhateverXe/kern_xe.cpp
 @@ -1,4 +1,7 @@
@@ -100,7 +100,7 @@ index 03b0578..1a6b476 100644
  #include <mach/clock.h>
  #include <IOKit/IOMessage.h>
  #include <IOKit/IOTimerEventSource.h>
-@@ -14655,6 +14658,7 @@ void XE::display13PanelPWMEnable(void *access) {
+@@ -15258,6 +15261,7 @@ void XE::display13PanelPWMEnable(void *access) {
  }
  uint32_t XE::wrapDisplay13PanelPower(void *controller,uint32_t state) {
   auto s=callbackXE;auto &c=display13FBPower;
@@ -108,7 +108,7 @@ index 03b0578..1a6b476 100644
   if(!s->adlnOutputWiring.panel)return FunctionCast(wrapDisplay13PanelPower,s->orgDisplay13PanelPower)(controller,state);
   if(!c.panelLock || !c.lock || !display13PanelCapture(controller))return kIOReturnNotReady;
   IOLockLock(c.panelLock);
-@@ -14781,6 +14785,8 @@ void XE::processNativePanel(KernelPatcher &patcher,size_t index,mach_vm_address_
+@@ -15384,6 +15388,8 @@ void XE::processNativePanel(KernelPatcher &patcher,size_t index,mach_vm_address_
      patcher.clearError();
      // ADLS_PANEL_PWM_INSTALL_END
     }
@@ -117,7 +117,7 @@ index 03b0578..1a6b476 100644
  
  			if (tglActive) {
  				// TGL/Xe-LP has no dedicated eDP transcoder. Keep the allocated
-@@ -14949,7 +14955,134 @@ uint32_t XE::wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void
+@@ -15552,7 +15558,134 @@ uint32_t XE::wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void
   if(s->display13FramebufferRequested && !display13PanelHealthy())return kIOReturnNotReady;
   return result;
  }
@@ -253,10 +253,10 @@ index 03b0578..1a6b476 100644
   if(s->display13FramebufferRequested && s->adlnOutputWiring.panel)return display13PanelBrightness(controller,brightness);
   if(!s->adlsDisplaySelected || !s->adlsWiring.panel)
 diff --git a/WhateverXe/kern_xe.hpp b/WhateverXe/kern_xe.hpp
-index f37e212..931d141 100644
+index c512086..34b0322 100644
 --- a/WhateverXe/kern_xe.hpp
 +++ b/WhateverXe/kern_xe.hpp
-@@ -131,6 +131,10 @@ private:
+@@ -135,6 +135,10 @@ private:
   static bool adlsCapturePanelPWM(void *controller);
   static uint32_t wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void *timing);
   static uint32_t wrapADLSPanelBacklight(void *controller,uint32_t brightness);

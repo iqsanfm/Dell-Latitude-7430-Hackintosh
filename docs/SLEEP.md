@@ -10,7 +10,7 @@ lolos tes semalaman pakai baterai (7 jam 13 menit, turun ±1,5 % per jam). Sleep
 | Bagian | Isi |
 | --- | --- |
 | S0ixStandby 0.6.29 + `SSDT-DEEPIDLE` | Deep Idle (tipe sleep 7), boot-arg `-s0ixnogpureset` |
-| WhateverXe 0.8.7 + patch [`csb-resync`](../patches/WhateverXe-csb-resync.patch) | GPU tetap hidup setelah bangun, boot-arg `-wex-s0-csb-resync` |
+| WhateverXe 0.9.0 + patch [`csb-resync`](../patches/WhateverXe-csb-resync.patch) | GPU tetap hidup setelah bangun, boot-arg `-wex-s0-csb-resync` |
 | `SSDT-LIDPRW0` | Buka lid membangunkan laptop dari Deep Idle ([ACPI.md](ACPI.md#lid-membangunkan-dari-deep-idle-ssdt-lidprw0)). Sejak S0ixStandby 0.6.29 tabel ini cukup tanpa `-s0ixecwake` (ikut dikirim upstream sebagai `SSDT-LID-PRW0`) |
 | BIOS **Lid Switch** Enabled | Tanpa ini lid tidak terbaca sama sekali |
 | **Spoof CPUID Ice Lake** | Supaya CPU bisa turun ke PC10 dan S0ix tercapai (lihat di bawah) |
@@ -36,9 +36,9 @@ SMBIOS `MacBookPro16,2` memang model Ice Lake, jadi spoof ini cocok. Setelah dig
 Semua tes memakai baterai, kecuali satu tes dengan charger tercolok. Tes Comet Lake dan Ice Lake pertama memakai
 S0ixStandby 0.5.15 + WhateverXe 0.8.5, lalu WhateverXe 0.8.6. Tes 8 Desember memakai macOS 26.7.3, S0ixStandby 0.6.6 (dengan `-s0ixecwake`), WhateverXe 0.8.7,
 ForbiddenItlwm 0.7.0 beta.3. Tes 9 Desember: sama, tapi S0ixStandby 0.6.29 tanpa `-s0ixecwake`.
-Repo sekarang memakai ForbiddenItlwm 0.7.0 beta.4; tes sleep belum diulang dengan versi itu.
-Tes lid terakhir dan tes semalaman memakai build lokal WhateverXe yang menambahkan patch percobaan `noccs` (mematikan
-Compute Command Streamer, belum ada di repo). Patch itu tidak menyentuh jalur sleep.
+Repo sekarang memakai WhateverXe 0.9.0 dan ForbiddenItlwm 0.7.0 beta.4. Dengan versi itu, tutup lid selama 18 menit (21 Desember)
+masuk dan bangun normal, tapi angka S0ix-nya tidak dicatat.
+Tes lid terakhir dan tes semalaman memakai build WhateverXe dengan patch `noccs` (mematikan Compute Command Streamer). Patch itu tidak menyentuh jalur sleep.
 
 | CPUID | Jumlah tes | Bangun OK | S0ix (SLP_S0) | Package C-state | Core C-state |
 | --- | --- | --- | --- | --- | --- |

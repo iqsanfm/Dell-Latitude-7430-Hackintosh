@@ -3,7 +3,7 @@
 Nilai `boot-args` di `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE41995C9F82`):
 
 ```
--allow3d -disablegfxfirmware npci=0x2000 -s0ixnogpureset -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 -btleadvbeta -igfxdvmt hcpower=4,2 itlwm_he=1 -itlawdlnocoexmulti -wex-s0-csb-resync
+-allow3d -disablegfxfirmware npci=0x2000 -s0ixnogpureset -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 -btleadvbeta -igfxdvmt hcpower=4,2 itlwm_he=1 -itlawdlnocoexmulti -wex-s0-csb-resync -wex-noccs
 ```
 
 ## Grafis (WhateverXe)
@@ -15,6 +15,7 @@ Nilai `boot-args` di `config.plist` (NVRAM `7C436110-AB2A-4BBB-A880-FE41995C9F82
 | `-igfxdvmt` | DVMT BIOS tetap 60 MB, jadi stolen memory di-patch lewat `DeviceProperties` |
 | `-wexnohwgvaid` | Tidak dipasang. Mematikan patch [`WhateverXe-fairplay`](../patches/WhateverXe-fairplay.patch), yang aktif otomatis bersama `-disablegfxfirmware` (Apple Music bersuara). `-wexhwgvaid` memaksa patch itu nyala |
 | `-wex-s0-csb-resync` | Butuh patch [`WhateverXe-csb-resync`](../patches/WhateverXe-csb-resync.patch). State CSB GPU dipertahankan saat bangun dari Deep Idle (lihat [SLEEP.md](SLEEP.md)) |
+| `-wex-noccs` | Butuh patch [`WhateverXe-noccs`](../patches/WhateverXe-noccs.patch). Mematikan Compute Command Streamer. Tidak mencegah [GPU hang dari `mediaanalysisd`](MASALAH.md#gpu-hang-saat-laptop-idle) |
 
 ## Sistem
 

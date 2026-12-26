@@ -126,10 +126,10 @@ index 3b008a0..ef7bf53 100644
  	Invalid, IdleToActive, NewQueue, ElementSwitch, ActiveToIdle,
  	IdlePreempt, IncompleteToIdle, IncompleteElementSwitch
 diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
-index f3988c2..03b0578 100644
+index 89122ec..a1ab696 100644
 --- a/WhateverXe/kern_xe.cpp
 +++ b/WhateverXe/kern_xe.cpp
-@@ -15939,7 +15939,7 @@ bool XE::wrapAlderLakeNNativeIRQ(IOService *that) {
+@@ -16542,7 +16542,7 @@ bool XE::wrapAlderLakeNNativeIRQ(IOService *that) {
  }
  
  bool XE::wrapTGLAcceleratorEngine(IOService *that) {
@@ -138,7 +138,7 @@ index f3988c2..03b0578 100644
    auto a=reinterpret_cast<uint8_t *>(that);
    uint32_t caps[] {*reinterpret_cast<uint32_t *>(a+0x1120),*reinterpret_cast<uint32_t *>(a+0x1124),
     *reinterpret_cast<uint32_t *>(a+0x1158),*reinterpret_cast<uint32_t *>(a+0x115C),
-@@ -16185,9 +16185,18 @@ struct TGLCSBIO {
+@@ -16764,9 +16764,18 @@ struct TGLCSBIO {
   }
   ~TGLCSBIO() { if (awake) tglCSBForceWake[wakeVariant](owner,false,7); }
   void acquire() { if (!awake) {tglCSBForceWake[wakeVariant](owner,true,7);awake=true;} }
@@ -160,7 +160,7 @@ index f3988c2..03b0578 100644
   }
   void readFence() { __asm__ volatile("lfence" ::: "memory"); }
   uint64_t readEntry(uint32_t i) { return *reinterpret_cast<volatile uint64_t *>(hwsp+0x40+i*8); }
-@@ -16211,12 +16220,103 @@ struct TGLCSBIO {
+@@ -16790,12 +16799,103 @@ struct TGLCSBIO {
   }
  };
  
@@ -266,7 +266,7 @@ index f3988c2..03b0578 100644
   *reinterpret_cast<uint32_t *>(io.streamer+0x1C04)=engine.state.head;
   engine.hardwareReady=true;++engine.resets;
  }
-@@ -16323,6 +16423,35 @@ bool XE::installTGLCSB12(KernelPatcher &patcher,size_t index,mach_vm_address_t a
+@@ -16902,6 +17002,35 @@ bool XE::installTGLCSB12(KernelPatcher &patcher,size_t index,mach_vm_address_t a
    auto modes=OSSerializer::forTarget(nullptr,tglCSBModeSerialize);
    if (modes) {root->setProperty("TGLCSBModeAtInit",modes);modes->release();}
   }
@@ -302,7 +302,7 @@ index f3988c2..03b0578 100644
   tglCSB12Enabled=ok;patcher.clearError();return ok;
  }
  
-@@ -16333,6 +16462,11 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
+@@ -16912,6 +17041,11 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
    // storage here, but defer forcewake/MMIO until the first submission or the
    // native wake-reset entry point, where that hardware access is established.
    TGLCSBIO io(streamer,0);auto &e=tglCSBEngines[io.engine];
@@ -314,7 +314,7 @@ index f3988c2..03b0578 100644
    e.streamer=streamer;e.hardwareReady=false;
    io.writeTail(TGLCSB::ResetIndex);
    for (unsigned i=0;i<TGLCSB::Capacity;++i) io.writeEntry(i,TGLCSB::Sentinel);
-@@ -16341,18 +16475,82 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
+@@ -16920,18 +17054,82 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
   }
   return ok;
  }

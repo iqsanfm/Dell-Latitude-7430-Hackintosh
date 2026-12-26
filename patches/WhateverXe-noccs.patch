@@ -1,0 +1,63 @@
+Subject: [PATCH] Opt-in -wex-noccs: disable the Compute Command Streamer
+
+Port of skmaiti2050's commit bd5940e (b00t0x/WhateverXe#163). Apply AFTER
+WhateverXe-fairplay.patch, on top of b00t0x/WhateverXe@6a92835 (0.9.0):
+
+  git apply WhateverXe-csb-resync.patch
+  git apply WhateverXe-blsmooth.patch
+  git apply WhateverXe-fairplay.patch
+  git apply WhateverXe-noccs.patch
+
+Off unless -wex-noccs is in boot-args. On the Latitude 7430 it does NOT prevent
+the GPU hang triggered by mediaanalysisd (b00t0x/WhateverXe#293).
+---
+
+diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
+index 0dfbf95..0a3a52f 100644
+--- a/WhateverXe/kern_xe.cpp
++++ b/WhateverXe/kern_xe.cpp
+@@ -12643,8 +12643,32 @@ struct XELPVideoIRQIO {
+ 
+ #include "kern_tgl_host_irq.inc"
+ 
++// -wex-noccs (opt-in, from b00t0x/WhateverXe#163, port of skmaiti2050 bd5940e): keep compute off the
++// Compute Command Streamer. Apple's Info.plist sets EnableMultiContext=1; TGL PRM Vol14 "SVSM: Dual
++// Context - Invalidate hang" requires CCS and RCS never run in parallel, and i915 never uses the CCS on
++// Gen12 LP. Rename the only lookup of the key (populateAccelConfig) so it reads its code default 0
++// ("Multi-Context (Compute Command Streamer) Disabled!"). Matched by content, and only if the
++// NUL-terminated key occurs exactly once in the image. WhateverXeNoCCS: {occurrences, patched}.
++// Kept out of line: processTGLAccelerator has a fixed kernel stack-frame budget.
++static __attribute__((noinline)) void applyNoCCS(KernelPatcher &patcher, KernelPatcher::KextInfo *graphics, mach_vm_address_t address, size_t size) {
++  static const uint8_t f[]="EnableMultiContext",r[]="EnableMultiContexX";
++  uint32_t rec[2] {};
++  auto base=reinterpret_cast<const uint8_t *>(address);
++  const uint8_t *site=nullptr;
++  for(size_t i=0;size>=sizeof(f) && i<=size-sizeof(f);i++)
++   if(base[i]=='E' && !memcmp(base+i,f,sizeof(f))) {rec[0]++;site=base+i;}
++  if(rec[0]==1) {
++   KernelPatcher::LookupPatch patch {graphics,f,r,sizeof(f),1};
++   patcher.applyLookupPatch(&patch,const_cast<uint8_t *>(site),sizeof(f)+1); // Lilu needs the window larger than the pattern
++   rec[1]=patcher.getError()==KernelPatcher::Error::NoError && !memcmp(site,r,sizeof(r));
++  }
++  patcher.clearError();
++  IORegistryEntry::getRegistryRoot()->setProperty("WhateverXeNoCCS",rec,sizeof(rec));
++}
++
+ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
+  if(adlnDetected && tglAcceleratorRequested)dsiBackingHooksReady=processDSIBackingHooks(patcher,index,address,size);
++ if(checkKernelArgument("-wex-noccs") && currentGraphics)applyNoCCS(patcher,currentGraphics,address,size);
+  // Framebuffer-only mode must never enter the donor accelerator probe.
+  // The bring-up payload omits this bundle; also reject it if already present.
+  if (!tglAcceleratorRequested) {
+diff --git a/tests/fixtures/boot_argument_names.json b/tests/fixtures/boot_argument_names.json
+index 8658875..eccbee3 100644
+--- a/tests/fixtures/boot_argument_names.json
++++ b/tests/fixtures/boot_argument_names.json
+@@ -154,5 +154,6 @@
+   "-wex-s0-csb-resync": [],
+   "-wexblsmooth": [],
+   "-wexhwgvaid": [],
+-  "-wexnohwgvaid": []
++  "-wexnohwgvaid": [],
++  "-wex-noccs": []
+ }

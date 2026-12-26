@@ -30,7 +30,7 @@ Driver grafis Apple untuk Iris Xe **tidak ada di EFI**. Driver ini dipasang seba
 
 ## 3. Audio: VoodooHDA
 
-AppleALC tidak dipakai. Audio memakai **VoodooHDA 3.6.5** di `/Library/Extensions`:
+AppleALC tidak dipakai. Audio memakai **VoodooHDA 3.6.8** di `/Library/Extensions`:
 
 ```sh
 sudo cp -R VoodooHDA.kext /Library/Extensions/
@@ -68,7 +68,12 @@ Kalau sleep bermasalah di laptopmu, matikan dengan `sudo pmset -a disablesleep 1
 Layar tetap bisa mati sendiri (`displaysleep`) dan saat lid ditutup. Saat idle, S0ixStandby (Deep Idle) menjaga
 konsumsi daya tetap rendah.
 
-## 6. SIP
+## 6. Analisis foto di latar belakang
+
+`mediaanalysisd` dan `photoanalysisd` bisa membuat GPU hang saat laptop idle. Matikan keduanya. Perintah dan
+akibatnya ada di [MASALAH.md](MASALAH.md#gpu-hang-saat-laptop-idle).
+
+## 7. SIP
 
 `csr-active-config` diatur ke `EF0F0000` (SIP dimatikan sebagian). Sesuaikan kalau kamu ingin SIP lebih ketat.
 WhateverXe sendiri minimal membutuhkan `03080000`.

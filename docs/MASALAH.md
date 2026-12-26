@@ -1,5 +1,26 @@
 # Masalah yang diketahui
 
+## GPU hang saat laptop idle
+
+**Gejala:** layar tidak mau menyala lagi setelah laptop ditinggal, atau macOS restart sendiri. Log berisi
+`GPURestartSkipped` berulang, lalu laporan panic *userspace watchdog timeout* dari WindowServer.
+
+**Penyebab:** `mediaanalysisd` menganalisis foto dan gambar di GPU saat Mac idle, dan beban itu membuat GPU hang. Kasus yang sama
+dilaporkan di [WhateverXe #293](https://github.com/b00t0x/WhateverXe/issues/293), dan sampai 26 Desember 2026 belum ada perbaikannya.
+Boot-arg `-wex-noccs` tidak mencegahnya.
+
+**Solusi:** matikan analisisnya. Pengaturan ini tetap berlaku setelah restart.
+
+```sh
+for s in mediaanalysisd photoanalysisd; do
+  launchctl disable gui/$(id -u)/com.apple.$s
+  launchctl bootout gui/$(id -u)/com.apple.$s
+done
+```
+
+`bootout` menampilkan error kalau layanannya memang sedang tidak jalan, dan itu tidak masalah. Akibatnya, Photos berhenti mengenali
+wajah dan mengelompokkan foto. Untuk menyalakan lagi, ganti `disable` dengan `enable`, hapus baris `bootout`, lalu restart.
+
 ## Wi-Fi tidak nyala setelah boot
 
 **Gejala:** Wi-Fi tidak scan atau tidak konek setelah boot. Normal lagi setelah dimatikan lalu dinyalakan dari Control Center.
@@ -108,4 +129,5 @@ memakai blok itu karena hanya ditujukan untuk Tahoe.
 framebuffer WhateverXe tidak mulai. Gejala serupa dilaporkan di WhateverXe issue #32 (ADL-H).
 
 **Solusi:** pakai **Shut Down** lalu nyalakan lagi, bukan Restart. Menyalakan dari mati total dengan hub tercolok
-normal. Hub juga aman dicolok setelah desktop muncul.
+normal. Hub juga aman dicolok setelah desktop muncul. WhateverXe 0.9.0 memperbaiki boot dengan layar USB-C, tapi kasus
+ini belum dites ulang di versi itu.

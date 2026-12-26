@@ -1,7 +1,7 @@
 Subject: [PATCH] FairPlay software key path (hwgva-id, AppleGVA board-id lookup)
 
 Patch lokal untuk Dell Latitude 7430. Pasang SETELAH WhateverXe-csb-resync.patch
-dan WhateverXe-blsmooth.patch, di atas b00t0x/WhateverXe@9092eb4 (0.8.7):
+dan WhateverXe-blsmooth.patch, di atas b00t0x/WhateverXe@6a92835 (0.9.0):
 
   git apply WhateverXe-csb-resync.patch
   git apply WhateverXe-blsmooth.patch
@@ -235,7 +235,7 @@ index eb1510f..573613f 100644
  KernelPatcher::KextInfo surface{"com.apple.iokit.IOSurface",6},backlight{"com.apple.driver.AppleBacklight",5},accelFamily{"com.apple.iokit.IOAcceleratorFamily2",7},kextAppleIntelTGLCompat{"org.b00t0x.AppleIntelTGLCompat",3};
  KernelPatcher::KextInfo kextIntelTGL{"com.apple.driver.AppleIntelTGLGraphics",2},kextIntelTGLFb{"com.apple.driver.AppleIntelTGLGraphicsFramebuffer",1};
 diff --git a/tools/test.py b/tools/test.py
-index 30e0e46..7789e4d 100644
+index 633ccec..dc4a84c 100644
 --- a/tools/test.py
 +++ b/tools/test.py
 @@ -13,7 +13,7 @@ import time
