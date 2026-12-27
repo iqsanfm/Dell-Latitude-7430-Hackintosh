@@ -19,7 +19,7 @@ Setup ini dulu saya pakai sehari-hari. Nomor serial dan sisa debug sudah saya ha
 | Wi-Fi | Jalan | Wi-Fi 6, sekitar 345 Mbps di 5 GHz. Kadang [perlu dipancing saat boot](docs/MASALAH.md#wi-fi-tidak-nyala-setelah-boot) |
 | Bluetooth, AirDrop | Jalan | |
 | Speaker, headphone, mikrofon | Jalan | VoodooHDA, [dipasang di macOS](docs/POST-INSTALL.md#3-audio-voodoohda), tidak ada di EFI |
-| Apple Music | Jalan | Butuh patch *fairplay*, sudah ada di EFI ini |
+| Apple Music | Jalan | Butuh patch *fairplay*, sudah ada di EFI ini. Tanpa perbaikan kecil, saat pertama dibuka setelah boot bisa [macet 30 detik](docs/MASALAH.md#apple-music-macet-saat-pertama-dibuka) |
 | Trackpad dan gesture | Jalan | Sentuhan tak sengaja saat mengetik diabaikan |
 | Keyboard | Jalan | |
 | Webcam | Jalan | |
@@ -88,7 +88,8 @@ patches/               Perubahan pada kext buatan orang lain
 src/SMCDellDDV/        Source kext pembaca kipas dan suhu
 src/DellThermalMode/   Source kext mode kipas
 tools/wifi-boot/       Menyalakan ulang Wi-Fi kalau gagal saat boot
-tools/kipas/           Layanan mode kipas dan aplikasi menu bar
+tools/kipas/           Aplikasi menu bar mode kipas dan CPU, plus layanan kipas
+tools/passd-awal/      Mencegah Music macet saat pertama dibuka
 docs/                  Dokumentasi bahasa Indonesia, versi Inggris di docs/en/
 ```
 

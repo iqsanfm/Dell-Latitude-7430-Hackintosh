@@ -13,13 +13,13 @@ EFI di repo ini tidak memakainya. Halaman ini mencatat hasil XeGfx 0.3.0 di Lati
 | YouTube 1080p60 di Chrome | Jalan, 45 dari 1.396 frame hilang (0.2.1-2) |
 | Apple Music | Bersuara (0.2.1-2) |
 | Mission Control | 0,3 sampai 0,4 detik pertama 10 sampai 20 fps, lalu 50 sampai 60 fps (0.2.1-2) |
-| Tidur semalaman di baterai | 9 jam 42 menit, 100% ke 89%, S0ix sekitar 98% dari waktu tidur |
+| Tidur semalaman di baterai, dua kali | 9 jam 42 menit, 100% ke 89%, S0ix sekitar 98% dari waktu tidur. Lalu 8 jam 40 menit, 99% ke 89%, S0ix sekitar 99,7% |
 | Tidur sambil dicas, hub USB tercolok | Dua kali, 6 sampai 7 menit, S0ix 99,9% |
 
 ## Masalah
 
 - **Layar eksternal belum jalan.** HDMI dan USB-C ke HDMI tidak terdeteksi. Pengerjaannya ada di [issue #11](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/11).
-- **Kadang terbangun sendiri** beberapa milidetik setelah tidur, lalu laptop mencoba tidur lagi. Penyebabnya belum diketahui. Detailnya ada di [issue #9](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/9).
+- **Kadang terbangun sendiri** beberapa milidetik setelah tidur, lalu laptop mencoba tidur lagi. Tersangka utamanya boot-arg ForbiddenItlwm `-itlwmlidwake`: dengan boot-arg itu 4 dari 5 percobaan pertama gagal, dan setelah dilepas 12 dari 12 tidur berhasil. Itu bukan satu-satunya penyebab, karena beberapa kali terbangun sendiri sudah terjadi sebelum boot-arg itu dipasang. Repo ini tidak memakainya. Detailnya ada di [issue #9](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/9).
 - **`mediaanalysisd` tetap harus mati.** Saat dites di 0.2.2-beta.1, kernel panic setelah sekitar 56 menit analisis foto. XeGfx tidak ada di backtrace dan penyebabnya belum terbukti. Lihat [cara mematikannya](MASALAH.md#gpu-hang-saat-laptop-idle).
 - **Safari** men-decode video dengan CPU, kecuali `XeGfxWebKit.kext` (opsional) ditambahkan.
 

@@ -87,8 +87,9 @@ zsh copot.sh      # remove, back to Optimized
 
 It needs the Xcode Command Line Tools (`xcode-select --install`). Run both scripts without `sudo` in front.
 
-- A mode picked in the menu stays until you plug in or unplug the charger.
-- The service overrides `hcpower=4,2`, so the CPU stays in mode 4 on the charger too. Expect a cooler laptop and less peak speed.
+- The menu can also switch the CPU between mode 2 (background work may use every core: faster, warmer) and mode 4 (background work stays on the E-cores: cooler). This part does not need the service.
+- A fan or CPU mode picked in the menu stays until you plug in or unplug the charger, or restart. **Follow charger/battery rule** restores both.
+- The service overrides `hcpower=4,2`, so the CPU goes back to mode 4 on the charger too. Expect a cooler laptop and less peak speed.
 - The log is `/Library/Logs/kipas-otomatis.log`. Its messages are in Indonesian.
 
 I compared the modes under the same load, twice each. Cool ran the fan about 20% faster (roughly 590 rpm). The CPU was 8 °C cooler in the first pair and the same in the second, so do not count on a fixed drop.

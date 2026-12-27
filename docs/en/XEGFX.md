@@ -13,13 +13,13 @@ The EFI in this repo does not use it. This page records what happened on my Lati
 | YouTube 1080p60 in Chrome | Plays, 45 of 1,396 frames dropped (0.2.1-2) |
 | Apple Music | Plays with sound (0.2.1-2) |
 | Mission Control | The first 0.3 to 0.4 s run at 10 to 20 fps, then 50 to 60 fps (0.2.1-2) |
-| One night asleep on battery | 9 h 42 min, 100% to 89%, S0ix about 98% of the time asleep |
+| Two nights asleep on battery | 9 h 42 min, 100% to 89%, S0ix about 98% of the time asleep. Then 8 h 40 min, 99% to 89%, S0ix about 99.7% |
 | Sleep on the charger, with a USB hub | Two sleeps of 6 to 7 minutes, S0ix 99.9% |
 
 ## Problems
 
 - **No external display.** HDMI and USB-C to HDMI are not detected. The work is tracked in [issue #11](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/11).
-- **Sleep sometimes ends by itself** after a few milliseconds, and the laptop then tries again. The cause is not known. Details are in [issue #9](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/9).
+- **Sleep sometimes ends by itself** after a few milliseconds, and the laptop then tries again. The main suspect is the ForbiddenItlwm boot argument `-itlwmlidwake`: with it, 4 of 5 first attempts failed, and after I removed it 12 of 12 sleeps worked. It is not the only cause, because a few early wakes happened before I added it. This repo does not use it. Details are in [issue #9](https://github.com/rodgod-rr/XeGfx-intel-drivers/issues/9).
 - **Keep `mediaanalysisd` off.** During a test on 0.2.2-beta.1 the kernel panicked after about 56 minutes of photo analysis. XeGfx was not in the backtrace and the cause is not proven. See [how to turn it off](KNOWN-ISSUES.md#gpu-hang-while-the-laptop-is-idle).
 - **Safari** decodes video on the CPU unless you add the optional `XeGfxWebKit.kext`.
 

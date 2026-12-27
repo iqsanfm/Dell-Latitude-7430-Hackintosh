@@ -1,4 +1,5 @@
-// Kipas.app: status mode kipas Dell di menu bar. Membaca IORegistry + sysctl; perubahan mode lewat layanan kipas-otomatis.
+// Kipas.app: status mode kipas Dell di menu bar. Membaca IORegistry + sysctl; mode kipas diganti lewat layanan kipas-otomatis.
+// Mode CPU (IntelHybridCores) ditulis langsung ke sysctl, tanpa root; bertahan sampai colok/cabut charger atau restart.
 // Kipas --cetak = tulis isi menu ke terminal.
 import AppKit
 import IOKit
@@ -31,6 +32,12 @@ let sensorKipas: io_registry_entry_t = {
     }
     return 0
 }()
+
+let modesCPU: [(Int32, String)] = [(2, T("2: kerja latar lebih cepat", "2: faster background work")), (4, T("4: lebih dingin dan hemat", "4: cooler, saves power"))]
+func aturCPU(_ m: Int32) {
+    var v = m
+    if sysctlbyname("debug.hc_mode", nil, nil, &v, MemoryLayout<Int32>.size) != 0 { NSLog("hc_mode %d gagal: errno %d", m, errno) }
+}
 
 var tokenLayanan: Int32 = 0
 notify_register_check(awalan + "baca", &tokenLayanan)
@@ -82,7 +89,7 @@ func tidurTerakhir(_ isi: String? = try? String(contentsOfFile: fileLog, encodin
 final class Aplikasi: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
-    var info: [NSMenuItem] = [], pilihan: [NSMenuItem] = []
+    var info: [NSMenuItem] = [], pilihan: [NSMenuItem] = [], pilihanCPU: [NSMenuItem] = []
     var timerMenu: Timer?
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -93,7 +100,10 @@ final class Aplikasi: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for _ in 0..<5 { let i = NSMenuItem(); info.append(i); menu.addItem(i) }
         menu.addItem(.separator())
         let o = tambah(T("Ikuti aturan charger/baterai", "Follow charger/battery rule"), #selector(ganti)); o.representedObject = "otomatis"; pilihan.append(o)
+        menu.addItem(.sectionHeader(title: T("Mode Kipas", "Fan Mode")))
         for (k, n) in modes { let i = tambah(n, #selector(ganti)); i.tag = k; i.representedObject = "\(k)"; pilihan.append(i) }
+        menu.addItem(.sectionHeader(title: T("Mode CPU", "CPU Mode")))
+        for (k, n) in modesCPU { let i = tambah(n, #selector(gantiCPU)); i.tag = Int(k); pilihanCPU.append(i) }
         menu.addItem(.separator())
         _ = tambah(T("Buka Log", "Open Log"), #selector(bukaLog))
         _ = tambah(T("Keluar", "Quit"), #selector(NSApplication.terminate(_:)), NSApp)
@@ -114,6 +124,7 @@ final class Aplikasi: NSObject, NSApplicationDelegate, NSMenuDelegate {
             i.isEnabled = false
         }
         for i in pilihan { i.isEnabled = s.driver && s.layanan; i.state = i.tag != 0 && i.tag == s.mode ? .on : .off }
+        for i in pilihanCPU { i.isEnabled = s.hc != nil; i.state = s.hc.map(Int.init) == i.tag ? .on : .off }
     }
     // Menu dibuka = minta layanan membaca firmware, lalu tampilkan hasilnya langsung.
     func menuWillOpen(_ m: NSMenu) {
@@ -124,9 +135,12 @@ final class Aplikasi: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func menuDidClose(_ m: NSMenu) { timerMenu?.invalidate() }
     @objc func ganti(_ i: NSMenuItem) {
-        notify_post(awalan + (i.representedObject as! String))
+        let perintah = i.representedObject as! String
+        notify_post(awalan + perintah)
+        if perintah == "otomatis" { aturCPU(4) } // aturan layanan: 4 di charger maupun baterai
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.segarkan() }
     }
+    @objc func gantiCPU(_ i: NSMenuItem) { aturCPU(Int32(i.tag)); segarkan() }
     @objc func bukaLog() { NSWorkspace.shared.open(URL(fileURLWithPath: FileManager.default.fileExists(atPath: fileLog) ? fileLog : "/Library/Logs")) }
 }
 

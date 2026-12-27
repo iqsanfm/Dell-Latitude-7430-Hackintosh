@@ -56,6 +56,22 @@ memakai GPU. Log `VTDecoderXPCService` berisi `GVA error: error initializing gpu
 physical accelerator`, lalu macOS pindah ke decode software. Gambar dan video tetap tampil normal (dites HEIC sampai
 8256×5504 dan HEVC 1080p di Preview dan QuickTime). Dengan `-wexnohwgvaid` error ini hilang, tapi Music bisu lagi.
 
+## Apple Music macet saat pertama dibuka
+
+**Gejala:** saat pertama dibuka setelah boot, Music macet sampai 30 detik. Setelah itu normal.
+
+**Penyebab:** Music menyimpan akunnya, dan proses itu menunggu `passd` (Wallet). Saat baru jalan, `passd` mencari layanan Secure Enclave Apple (AppleSSE) selama 30 detik, padahal laptop ini tidak punya. Log mengulang `AppleSSE service not found, retrying...`, lalu `accountsd` menulis `Daemon save took 30.55`.
+
+**Solusi:** pasang [`tools/passd-awal`](../tools/passd-awal). Skrip ini menyalakan `passd` sekali saat login, jadi waktu tunggunya habis di latar belakang.
+
+```sh
+cd tools/passd-awal
+zsh pasang.sh     # pasang, tanpa sudo
+zsh copot.sh      # copot
+```
+
+Di boot pertama dengan perbaikan ini, penyimpanan akun setelah Music dibuka paling lama 0,04 detik. Waktu tunggunya habis sekitar 2 menit setelah boot, jadi Music mungkin masih macet kalau dibuka sebelum itu. Kasus itu belum dites.
+
 ## Update macOS: update kecil (delta) gagal
 
 **Gejala:** update dari System Settings gagal dengan `MSU_ERR_FILESYSTEM_DOESNT_VERIFY` dan pesan

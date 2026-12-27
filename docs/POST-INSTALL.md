@@ -95,8 +95,9 @@ zsh copot.sh      # copot, kembali ke Optimized
 
 Butuh Xcode Command Line Tools (`xcode-select --install`). Jalankan kedua skrip tanpa `sudo` di depan.
 
-- Mode yang dipilih dari menu bertahan sampai charger dicolok atau dicabut.
-- Layanan ini menimpa `hcpower=4,2`, jadi CPU tetap di mode 4 walau dicas. Laptop lebih adem, tapi kecepatan puncaknya turun.
+- Dari menu, CPU juga bisa dipindah antara mode 2 (kerja latar boleh memakai semua core: lebih cepat, lebih panas) dan mode 4 (kerja latar hanya di E-core: lebih adem). Bagian ini tidak membutuhkan layanannya.
+- Mode kipas atau CPU yang dipilih dari menu bertahan sampai charger dicolok atau dicabut, atau laptop di-restart. **Ikuti aturan charger/baterai** mengembalikan keduanya.
+- Layanan ini menimpa `hcpower=4,2`, jadi CPU kembali ke mode 4 walau dicas. Laptop lebih adem, tapi kecepatan puncaknya turun.
 - Log ada di `/Library/Logs/kipas-otomatis.log`.
 
 Saya membandingkan kedua mode dengan beban yang sama, masing-masing dua kali. Di mode Cool kipas berputar sekitar 20% lebih cepat (kira-kira 590 rpm). Suhu CPU turun 8 °C di pasangan pertama dan sama saja di pasangan kedua, jadi penurunannya tidak pasti.

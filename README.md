@@ -19,7 +19,7 @@ I used this setup as my daily EFI, then removed my serial numbers and the debug 
 | Wi-Fi | Works | Wi-Fi 6, about 345 Mbps on 5 GHz. Sometimes [needs a nudge at boot](docs/en/KNOWN-ISSUES.md#wi-fi-does-not-start-after-boot) |
 | Bluetooth, AirDrop | Works | |
 | Speakers, headphones, microphone | Works | VoodooHDA, [installed in macOS](docs/en/POST-INSTALL.md#3-audio-voodoohda) and not part of the EFI |
-| Apple Music | Works | Needs the *fairplay* patch, already in this EFI |
+| Apple Music | Works | Needs the *fairplay* patch, already in this EFI. The first launch after a boot can [freeze for 30 seconds](docs/en/KNOWN-ISSUES.md#apple-music-freezes-the-first-time-you-open-it) without a small fix |
 | Trackpad and gestures | Works | Ignores accidental touches while you type |
 | Keyboard | Works | |
 | Webcam | Works | |
@@ -88,7 +88,8 @@ patches/               Changes made to other people's kexts
 src/SMCDellDDV/        Source of the fan and temperature kext
 src/DellThermalMode/   Source of the fan mode kext
 tools/wifi-boot/       Restarts Wi-Fi when it fails at boot
-tools/kipas/           Fan mode service and menu bar app
+tools/kipas/           Fan and CPU mode menu bar app, with a fan service
+tools/passd-awal/      Stops Music freezing the first time it opens
 docs/                  Documentation in Indonesian, English in docs/en/
 ```
 

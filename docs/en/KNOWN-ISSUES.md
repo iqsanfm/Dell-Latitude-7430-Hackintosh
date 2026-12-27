@@ -43,6 +43,22 @@ done
 
 **Side effect:** while the patch is active, the second and later HEVC decoding sessions (HEIC photos, H.265 video) fail to use the GPU. `VTDecoderXPCService` logs `GVA error: error initializing gpu library` and `Error creating the physical accelerator`, and macOS switches to software decoding. Pictures and video still look right (tested with HEIC up to 8256×5504 and HEVC 1080p in Preview and QuickTime). `-wexnohwgvaid` removes the error, but Music goes silent again.
 
+## Apple Music freezes the first time you open it
+
+**Symptom:** the first time Music opens after a boot, it freezes for up to 30 seconds. After that it opens normally.
+
+**Cause:** Music saves its account, and that save waits for `passd` (Wallet). When `passd` starts, it looks for Apple's Secure Enclave service (AppleSSE) for 30 seconds, and this laptop does not have one. The log repeats `AppleSSE service not found, retrying...`, and then `accountsd` reports `Daemon save took 30.55`.
+
+**Fix:** install [`tools/passd-awal`](../../tools/passd-awal). It starts `passd` once at login, so the wait happens in the background.
+
+```sh
+cd tools/passd-awal
+zsh pasang.sh     # install, without sudo
+zsh copot.sh      # remove
+```
+
+In the first boot with the fix, the account saves after opening Music took 0.04 seconds at most. The wait ended about 2 minutes after the boot, so Music may still freeze if you open it earlier than that. I have not tested that case.
+
 ## macOS update: the small (delta) update fails
 
 **Symptom:** an update from System Settings fails with `MSU_ERR_FILESYSTEM_DOESNT_VERIFY` and `'/usr/sbin/bluetoothd' don't match bom`. macOS then offers the full update (about 18 GB).
